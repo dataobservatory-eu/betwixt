@@ -521,23 +521,25 @@ render_review(
 example_candidates$label
 
 example_candidates_hu <- example_candidates %>%
-  mutate ( alternative_label = c(
-    'ing (ERM B 159:107)',
-    'zokni (ERM B 152:55/ab)',
-    'harisnya (ERM B 176:40/ab)',
-    'öv (ERM B 139:50)',
-    'fejék (ERM B 106:11)',
-    '[fordítsd le] (ERM B 176:136/ab)',
-    '[fordítsd le] (SU6191:2)',
-    'ing (SU2191:1)'
+  mutate(alternative_label = c(
+    "ing (ERM B 159:107)",
+    "zokni (ERM B 152:55/ab)",
+    "harisnya (ERM B 176:40/ab)",
+    "öv (ERM B 139:50)",
+    "fejék (ERM B 106:11)",
+    "[fordítsd le] (ERM B 176:136/ab)",
+    "[fordítsd le] (SU6191:2)",
+    "ing (SU2191:1)"
   )) %>%
-  mutate ( exhibition_room = case_when(
+  mutate(exhibition_room = case_when(
     exhibition_room == "Garments for Women" ~ "Női viseletek",
     exhibition_room == "Garments for Men" ~ "Férfi viseletek",
     exhibition_room == "No Exhibition Room" ~ "Ne legyen kiállítva"
   )) %>%
-  mutate ( exhibition_room_range =
-             " Női viseletek | Férfi viseletek | Ne legyen kiállítva | <other>")
+  mutate(
+    exhibition_room_range =
+      " Női viseletek | Férfi viseletek | Ne legyen kiállítva | <other>"
+  )
 
 example_candidates_hu$alternative_description <-
   "<magyar fordítás helye>"

@@ -255,7 +255,7 @@ render_local_html_review <- function(
   }
 
   # Assemble the standalone review document.
-  html <- assemble_review_html(
+  html <- assemble_review_html_v2(
     title = title,
     description = description,
     table_html = table_html,

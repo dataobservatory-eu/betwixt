@@ -73,19 +73,22 @@ browseURL("minimal.html")
 
 template <- sub(
   table_html, "{{{table_html}}}",
-  html, fixed = TRUE
+  html,
+  fixed = TRUE
 )
 
 template <- sub(
   "(?s)<style>.*?</style>",
   "<style>\n{{#css}}{{{content}}}{{/css}}\n</style>",
-  template, perl = TRUE
+  template,
+  perl = TRUE
 )
 
 template <- sub(
   "(?s)<script>.*?</script>",
   "<script>\n{{#js}}{{{content}}}{{/js}}\n</script>",
-  template, perl = TRUE
+  template,
+  perl = TRUE
 )
 
 writeLines(template, "data-raw/minimal.mustache")
@@ -331,7 +334,6 @@ writeLines(html, "wide-experiment-v2.html")
 browseURL("wide-experiment-v2.html")
 
 
-
 assertion_columns <- "instance_of"
 
 wide_table <- list(
@@ -349,7 +351,8 @@ wide_table <- list(
         definition <- candidate[[paste0(col, "_definition")]][i]
         range <- trimws(strsplit(
           candidate[[paste0(col, "_range")]][i],
-          "|", fixed = TRUE
+          "|",
+          fixed = TRUE
         )[[1]])
 
         list(
@@ -391,10 +394,12 @@ provenance <- modifyList(
 
 wide_table$candidate_provenance <- lapply(
   names(provenance),
-  function(x) list(
-    name = x,
-    value = provenance[[x]]
-  )
+  function(x) {
+    list(
+      name = x,
+      value = provenance[[x]]
+    )
+  }
 )
 
 wide_template <- sub(

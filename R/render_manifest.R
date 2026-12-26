@@ -25,14 +25,14 @@
 #' @importFrom  utils modifyList
 #' @noRd
 render_manifest <- function(
-    title = "",
-    description = "",
-    tables = list(),
-    template,
-    partials = list(),
-    context = list(),
-    css = character(),
-    js = character()
+  title = "",
+  description = "",
+  tables = list(),
+  template,
+  partials = list(),
+  context = list(),
+  css = character(),
+  js = character()
 ) {
   if (!file.exists(template)) {
     stop("Template file does not exist.", call. = FALSE)

@@ -25,7 +25,6 @@ fuds_regex <- "https?://reprexbase\\.eu/fu/[^\\s|}\\];]+"
 # Process all eight rooms -------------------------------------------------
 
 for (room in 1:7) {
-
   message("Processing exhibition room ", room)
 
   file_stem <- paste0("livonian_exhibition_", room)
@@ -51,7 +50,6 @@ for (room in 1:7) {
 
   livonian_items <- bind_rows(
     lapply(seq_along(gallery_blocks), function(i) {
-
       entries <- str_split(gallery_blocks[i], "\n")[[1]]
       entries <- str_trim(entries)
       entries <- entries[str_detect(entries, "^File:")]
@@ -69,17 +67,13 @@ for (room in 1:7) {
   livonian_items <- livonian_items |>
     mutate(
       commons_file = str_extract(wikitext, "^File:[^|]+"),
-
       description = str_remove(wikitext, "^File:[^|]+\\|"),
-
       label = str_extract(description, "^[^.]+\\."),
       label = str_remove(label, "\\.$"),
-
       input_url = paste0(
         "https://commons.wikimedia.org/wiki/",
         str_replace_all(commons_file, " ", "_")
       ),
-
       input_media_url = paste0(
         "https://commons.wikimedia.org/wiki/Special:Redirect/file/",
         str_replace_all(
@@ -87,24 +81,19 @@ for (room in 1:7) {
           " ", "_"
         )
       ),
-
       muis_url = str_extract(description, muis_regex),
       finna_url = str_extract(description, finna_regex),
       textilebase_url = str_extract(description, textilebase_regex),
       fuds_url = str_extract(description, fuds_regex),
-
       accession_number = str_extract(
         description,
         "\\b(?:ERM\\s+B\\s*\\d+|SUK?\\s*\\d+)\\s*:\\s*\\d+\\b"
       ),
-
       accession_number = str_squish(accession_number),
-
       accession_number_definition = coalesce(
         muis_url,
         finna_url
       ),
-
       institution = case_when(
         str_detect(description, fixed("Estonian National Museum")) ~
           "Estonian National Museum",
@@ -236,7 +225,6 @@ for (room in 1:7) {
 }
 
 livonian_all <- lapply(1:7, function(room) {
-
   read_csv(
     file.path(
       output_path,
@@ -247,11 +235,10 @@ livonian_all <- lapply(1:7, function(room) {
     mutate(
       room_number = as.integer(room)
     )
-
 }) |>
   bind_rows() |>
   relocate(room_number, .before = accession_number) |>
-  mutate ( room_number_range = paste(1:7, collapse =" | "))
+  mutate(room_number_range = paste(1:7, collapse = " | "))
 
 write_csv(
   livonian_all,
@@ -316,7 +303,6 @@ checkpoint_file <- here::here(
 )
 
 if (file.exists(checkpoint_file)) {
-
   saved <- read.csv(
     checkpoint_file,
     stringsAsFactors = FALSE,
@@ -335,9 +321,7 @@ if (file.exists(checkpoint_file)) {
   }
 
   message("Resuming from existing checkpoint: ", checkpoint_file)
-
 } else {
-
   # Create the checkpoint before the first network request.
   write.csv(
     livonian_commons,
@@ -352,7 +336,6 @@ if (file.exists(checkpoint_file)) {
 # Harvest Commons metadata ---------------------------------------------------
 
 for (i in seq_along(commons_files)) {
-
   # Skip previously harvested pages.
   has_wikitext <- !is.na(livonian_commons$wikitext[i]) &&
     nzchar(trimws(livonian_commons$wikitext[i]))
@@ -366,7 +349,6 @@ for (i in seq_along(commons_files)) {
 
   # Three attempts, with delays of 3, 6 and 12 seconds.
   for (attempt in seq_len(max_tries)) {
-
     result <- tryCatch(
       read_commons_wikitext(
         commons_file = livonian_commons$commons_file[i],
@@ -377,9 +359,9 @@ for (i in seq_along(commons_files)) {
 
     if (
       !inherits(result, "error") &&
-      length(result) == 1L &&
-      !is.na(result) &&
-      nzchar(trimws(result))
+        length(result) == 1L &&
+        !is.na(result) &&
+        nzchar(trimws(result))
     ) {
       wikitext <- result
       break
@@ -427,7 +409,6 @@ for (i in seq_along(commons_files)) {
   # Multilingual titles and descriptions -------------------------------------
 
   for (lang in languages) {
-
     livonian_commons[[paste0("label_", lang)]][i] <-
       find_language_value(wikitext, "title", lang)
 

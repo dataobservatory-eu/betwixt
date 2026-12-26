@@ -35,9 +35,7 @@
 #' @noRd
 prepare_table <- function(data,
                           caption = "",
-                          profiles = list()
-                          ) {
-
+                          profiles = list()) {
   # Prepare column profiles ------------------------------------------------
 
   columns <- lapply(names(data), function(x) {

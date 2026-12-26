@@ -33,11 +33,21 @@
 #'
 #' @keywords internal
 #' @noRd
-prepare_table <- function(data, caption = "", profiles = list()) {
+prepare_table <- function(data,
+                          caption = "",
+                          profiles = list()
+                          ) {
+
   # Prepare column profiles ------------------------------------------------
 
   columns <- lapply(names(data), function(x) {
-    profile <- modifyList(
+    profile <- profiles[[x]]
+
+    if (is.null(profile)) {
+      profile <- list()
+    }
+
+    profile <- utils::modifyList(
       list(
         label = x,
         definition = "",
@@ -45,7 +55,7 @@ prepare_table <- function(data, caption = "", profiles = list()) {
         datatype = "",
         node_kind = ""
       ),
-      profiles[[x]] %||% list()
+      profile
     )
 
     # Derive presentation and interaction flags.

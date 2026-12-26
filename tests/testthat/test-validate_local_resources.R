@@ -193,3 +193,36 @@ test_that("missing local resources are rejected alongside external URLs", {
     "Missing local resource.*images/missing.jpg"
   )
 })
+
+
+test_that("unreadable local resources are rejected", {
+  skip_on_os("windows")
+
+  path <- tempfile("betwixt-resources-")
+  dir.create(path)
+
+  resource <- file.path(path, "unreadable.jpg")
+  file.create(resource)
+
+  on.exit({
+    Sys.chmod(resource, mode = "0600")
+    unlink(path, recursive = TRUE)
+  }, add = TRUE)
+
+  Sys.chmod(resource, mode = "0000")
+
+  skip_if(
+    file.access(resource, mode = 4) == 0L,
+    "The current process can read restricted files."
+  )
+
+  x <- data.frame(
+    input_media_url = "unreadable.jpg"
+  )
+
+  expect_error(
+    validate_local_resources(x, path),
+    "Unreadable local resource",
+    fixed = TRUE
+  )
+})

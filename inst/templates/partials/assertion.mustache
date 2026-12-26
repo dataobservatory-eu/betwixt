@@ -1,0 +1,25 @@
+
+<td class="semantic-cell" data-column="{{name}}" data-qualification="none" data-candidate="{{value}}">
+  {{#has_range}}
+    <select class="candidate-select">
+      {{#options}}
+        <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+      {{/options}}
+    </select>
+    <input class="write-in" placeholder="Enter another value">
+    {{#has_definition}}
+      <a class="definition-link" href="{{definition}}" target="_blank" rel="noopener">Definition</a>
+    {{/has_definition}}
+  {{/has_range}}
+  {{#is_link}}
+    <a class="entity-link" href="{{entity_url}}" target="_blank" rel="noopener">{{value}}</a>
+  {{/is_link}}
+  {{#is_unresolved}}
+    <input class="subject-input" type="text" value="{{value}}">
+    <button type="button" class="create-item">Create new item</button>
+  {{/is_unresolved}}
+  <div class="qualify">
+    <button data-qualify="defer">Defer</button>
+    <button data-qualify="reject">Reject</button>
+  </div>
+</td>

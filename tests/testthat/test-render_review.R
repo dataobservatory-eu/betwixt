@@ -323,7 +323,18 @@ test_that("render_review() forwards input link targets", {
     input_link_target = "blank"
   )
 
-  expect_identical(default_html, blank_html)
+  normalise_created_at <- function(html) {
+    sub(
+      'id="original-created-at" type="text" value="[^"]*"',
+      'id="original-created-at" type="text" value="TIMESTAMP"',
+      html
+    )
+  }
+
+  expect_identical(
+    normalise_created_at(default_html),
+    normalise_created_at(blank_html)
+  )
 
   expect_match(
     blank_html,
@@ -474,7 +485,7 @@ test_that("renderer identifiers are used when candidate identifiers are empty", 
 
   expect_match(
     html,
-    'id="table-iri" type="text" value="" readonly',
+    'id="table-iri" type="text" value="https://example.com/renderer-project/renderer-table" readonly',
     fixed = TRUE
   )
 })

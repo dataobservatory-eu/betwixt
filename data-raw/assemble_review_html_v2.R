@@ -293,3 +293,184 @@ wide_table$rows <- lapply(context$rows, function(row) {
 
   row
 })
+
+
+wide_template <- sub(
+  "{{{html}}}",
+  "{{>assertion}}",
+  paste(
+    readLines("data-raw/review-wide.mustache"),
+    collapse = "\n"
+  ),
+  fixed = TRUE
+)
+
+writeLines(wide_template, "data-raw/review-wide-v2.mustache")
+
+
+html <- manifest::render_manifest(
+  title = "Wide review experiment 2",
+  description = "Review the proposed assertions.",
+  template = "data-raw/betwixt-wide.mustache",
+  partials = list(
+    wide_table = readLines("data-raw/review-wide-v2.mustache"),
+    assertion = readLines("data-raw/assertion.mustache")
+  ),
+  context = modifyList(review_context, wide_table),
+  css = system.file(
+    "templates/css/betwixt-review.css",
+    package = "betwixt"
+  ),
+  js = system.file(
+    "templates/js/betwixt-review.js",
+    package = "betwixt"
+  )
+)
+
+writeLines(html, "wide-experiment-v2.html")
+browseURL("wide-experiment-v2.html")
+
+
+
+assertion_columns <- "instance_of"
+
+wide_table <- list(
+  columns = lapply(
+    assertion_columns,
+    function(x) list(name = x)
+  ),
+  rows = lapply(seq_len(nrow(candidate)), function(i) {
+    list(
+      row_id = candidate$row_id[i],
+      label = candidate$label[i],
+      description = "",
+      assertions = lapply(assertion_columns, function(col) {
+        value <- candidate[[col]][i]
+        definition <- candidate[[paste0(col, "_definition")]][i]
+        range <- trimws(strsplit(
+          candidate[[paste0(col, "_range")]][i],
+          "|", fixed = TRUE
+        )[[1]])
+
+        list(
+          name = col,
+          value = value,
+          definition = definition,
+          has_definition = !is.na(definition) &&
+            nzchar(definition),
+          options = lapply(range, function(option) {
+            list(
+              value = option,
+              label = option,
+              selected = identical(option, value)
+            )
+          })
+        )
+      })
+    )
+  })
+)
+
+
+provenance <- modifyList(
+  list(
+    data_manager = "",
+    data_manager_iri = "",
+    data_manager_email = "",
+    table_id = "",
+    generated_at = "",
+    software_agent = "Betwixt",
+    software_version = as.character(packageVersion("betwixt"))
+  ),
+  if (is.null(attr(candidate, "provenance"))) {
+    list()
+  } else {
+    attr(candidate, "provenance")
+  }
+)
+
+wide_table$candidate_provenance <- lapply(
+  names(provenance),
+  function(x) list(
+    name = x,
+    value = provenance[[x]]
+  )
+)
+
+wide_template <- sub(
+  "{{{candidate_provenance_html}}}",
+  "{{>candidate_provenance}}",
+  paste(
+    readLines("data-raw/review-wide-v2.mustache"),
+    collapse = "\n"
+  ),
+  fixed = TRUE
+)
+
+writeLines(
+  wide_template,
+  "data-raw/review-wide-v3.mustache"
+)
+
+
+review_context$table_html <- NULL
+
+html <- manifest::render_manifest(
+  title = "Wide review experiment 3",
+  description = "Review the proposed assertions.",
+  template = "data-raw/betwixt-wide.mustache",
+  partials = list(
+    wide_table = readLines(
+      "data-raw/review-wide-v3.mustache"
+    ),
+    assertion = readLines(
+      "data-raw/assertion.mustache"
+    ),
+    candidate_provenance = readLines(
+      "data-raw/candidate-provenance.mustache"
+    )
+  ),
+  context = modifyList(review_context, wide_table),
+  css = system.file(
+    "templates/css/betwixt-review.css",
+    package = "betwixt"
+  ),
+  js = system.file(
+    "templates/js/betwixt-review.js",
+    package = "betwixt"
+  )
+)
+
+writeLines(html, "wide-experiment-v3.html")
+browseURL("wide-experiment-v3.html")
+
+
+candidate_test <- create_candidate_dataset(
+  subject = paste0("object-", 1:6),
+  label = paste("Object", 1:6)
+)
+
+candidate_test <- add_candidate_column(
+  candidate_test,
+  name = "classification",
+  value = c(
+    "farmhouse",
+    "farmhouse",
+    "farmhouse",
+    "farmhouse",
+    "https://example.org/entity/barn",
+    "unknown building"
+  ),
+  range = c(
+    rep(
+      "farmhouse | barn | <other> | <unknown> | <no-value>",
+      3
+    ),
+    rep(NA_character_, 3)
+  ),
+  definition = c(
+    rep("https://example.org/entity/farmhouse", 4),
+    NA_character_,
+    NA_character_
+  )
+)

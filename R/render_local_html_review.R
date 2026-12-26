@@ -84,16 +84,6 @@ render_local_html_review <- function(
     )
   }
 
-  # Subject is a required column
-  if (!"subject" %in% names(candidate)) {
-    stop(
-      "`render_review()` requires a `subject` column. ",
-      "Each candidate row must identify the subject of the assertions ",
-      "being reviewed.",
-      call. = FALSE
-    )
-  }
-
   # Store the validated sequence as an integer.
   sequence <- as.integer(sequence)
 
@@ -189,70 +179,11 @@ render_local_html_review <- function(
   css <- paste(readLines(css_file, warn = FALSE), collapse = "\n")
   js <- paste(readLines(js_file, warn = FALSE), collapse = "\n")
 
-  # Escape document-level text before inserting it into HTML.
-  escape_html <- function(x) {
-    x <- gsub("&", "&amp;", x, fixed = TRUE)
-    x <- gsub("<", "&lt;", x, fixed = TRUE)
-    x <- gsub(">", "&gt;", x, fixed = TRUE)
-    x <- gsub('"', "&quot;", x, fixed = TRUE)
-    x
-  }
-
   # Render non-empty candidate provenance above the site footer.
   provenance <- context$provenance
   provenance$project_id <- project_id
   provenance$table_id <- table_id
   provenance$table_iri <- table_iri
-
-  provenance_items <- c(
-    if (nzchar(provenance$data_manager)) {
-      paste0("Data manager: ", escape_html(provenance$data_manager))
-    },
-    if (nzchar(provenance$data_manager_iri)) {
-      paste0("IRI: ", escape_html(provenance$data_manager_iri))
-    },
-    if (!is.null(provenance$project_id) &&
-      !is.na(provenance$project_id) &&
-      nzchar(provenance$project_id)) {
-      paste0("Project: ", escape_html(provenance$project_id))
-    },
-    if (!is.null(provenance$table_id) &&
-      !is.na(provenance$table_id) &&
-      nzchar(provenance$table_id)) {
-      paste0("Table: ", escape_html(provenance$table_id))
-    },
-    if (!is.null(provenance$table_iri) &&
-      !is.na(provenance$table_iri) &&
-      nzchar(provenance$table_iri)) {
-      paste0("Table IRI: ", escape_html(provenance$table_iri))
-    },
-    if (!is.na(provenance$generated_at) &&
-      nzchar(provenance$generated_at)) {
-      paste0("Generated: ", escape_html(provenance$generated_at))
-    },
-    paste0(
-      escape_html(provenance$software_agent), " ",
-      escape_html(provenance$software_version)
-    )
-  )
-
-  provenance_footer <- paste0(
-    '<div class="candidate-provenance">',
-    paste(provenance_items, collapse = " \u00b7 "),
-    "</div>\n"
-  )
-
-  # Render an optional comment field for the review as a whole.
-  review_comment_html <- if (review_comment) {
-    paste0(
-      '<label class="review-comment">Review comment',
-      '<textarea id="review-comment" ',
-      'placeholder="Optional comment on review"></textarea>',
-      "</label>\n"
-    )
-  } else {
-    ""
-  }
 
   # Assemble the standalone review document.
   html <- assemble_review_html(

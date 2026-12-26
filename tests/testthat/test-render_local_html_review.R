@@ -116,17 +116,28 @@ test_that("local HTML rejects nonexistent output directories", {
 })
 
 test_that("local HTML rejects invalid review sequences", {
-  fixture <- local_review_fixture()
-  on.exit(unlink(fixture$path, recursive = TRUE), add = TRUE)
-
-  expect_error(
-    render_local_html_review(
-      fixture$candidate,
-      sequence = -1L,
-      path = fixture$path
-    ),
-    "sequence must be"
+  candidate <- create_candidate_dataset(
+    subject = "example:Q1"
   )
+
+  invalid_sequences <- list(
+    -1L,
+    NA_integer_,
+    NULL,
+    integer(),
+    1.5,
+    c(1L, 2L)
+  )
+
+  for (sequence in invalid_sequences) {
+    expect_error(
+      render_local_html_review(
+        candidate,
+        sequence = sequence
+      ),
+      "sequence must be"
+    )
+  }
 })
 
 test_that("render_review dispatches to local HTML", {
@@ -406,5 +417,74 @@ test_that("local review accepts an explicit renderer table IRI", {
     html,
     'id="table-iri" type="text" value="https://doi.org/10.5281/zenodo.1234567" readonly',
     fixed = TRUE
+  )
+})
+
+# -------------------------------------------------------------------------
+# Optional reviewer comments
+# -------------------------------------------------------------------------
+
+test_that("local HTML supports optional reviewer comments", {
+  fixture <- local_review_fixture()
+  on.exit(unlink(fixture$path, recursive = TRUE), add = TRUE)
+
+  html <- suppressMessages(render_local_html_review(
+    fixture$candidate,
+    row_comment = TRUE,
+    review_comment = TRUE,
+    path = fixture$path
+  ))
+
+  document <- xml2::read_html(html)
+
+  expect_length(
+    xml2::xml_find_all(
+      document,
+      '//td[@class="row-comment"]/textarea'
+    ),
+    2L
+  )
+
+  expect_length(
+    xml2::xml_find_all(
+      document,
+      '//textarea[@id="review-comment"]'
+    ),
+    1L
+  )
+})
+
+
+# -------------------------------------------------------------------------
+# Test the local artefact round trip
+# -------------------------------------------------------------------------
+
+test_that("local review preserves metadata through readback", {
+  fixture <- local_review_fixture()
+  on.exit(unlink(fixture$path, recursive = TRUE), add = TRUE)
+
+  suppressMessages(render_local_html_review(
+    fixture$candidate,
+    reviewer_name = "Example Reviewer",
+    title = "Local heritage review",
+    filename_stem = "heritage",
+    sequence = 2L,
+    path = fixture$path
+  ))
+
+  review <- read_review(
+    file.path(fixture$path, "heritage_2.html")
+  )
+
+  expect_identical(review$provenance$reviewer, "Example Reviewer")
+  expect_identical(review$metadata$title, "Local heritage review")
+  expect_identical(review$metadata$sequence, 2L)
+  expect_identical(
+    review$provenance$original_filename,
+    "heritage_2.html"
+  )
+  expect_identical(
+    review$candidate$input_media_url,
+    fixture$candidate$input_media_url
   )
 })

@@ -270,3 +270,26 @@ html <- manifest::render_manifest(
 
 writeLines(html, "wide-experiment.html")
 browseURL("wide-experiment.html")
+
+wide_table$rows <- lapply(context$rows, function(row) {
+  row$assertions <- lapply(row$assertions, function(a) {
+    a$options <- lapply(a$range, function(option) {
+      list(
+        value = option,
+        label = option,
+        selected = identical(option, a$value)
+      )
+    })
+
+    a$has_definition <- !is.na(a$definition) &&
+      nzchar(a$definition)
+
+    a
+  })
+
+  if (is.na(row$description)) {
+    row$description <- ""
+  }
+
+  row
+})

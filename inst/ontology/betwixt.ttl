@@ -55,6 +55,7 @@ btx:value
         provided that it can be deterministically resolved to an
         absolute IRI. Its interpretation as a literal or resource
         is determined by the applicable semantic mapping." .
+
 btx:assertion
     a owl:ObjectProperty ;
     rdfs:range btx:Assertion ;
@@ -186,3 +187,38 @@ btx:Predicate
 btx:Value
     a btx:AssertionRole ;
     rdfs:label "value" .
+
+
+# Special responses -----------------------------------------------------------
+
+btx:SpecialResponse
+    a owl:Class ;
+    rdfs:label "Special response" ;
+    rdfs:comment
+        "A semantic response that may be explicitly permitted
+        independently of the ordinary value range of a property." .
+
+btx:Other
+    a btx:SpecialResponse ;
+    rdfs:label "other" ;
+    rdfs:comment
+        "Proposes an alternative value outside the established
+        permitted value range." .
+
+btx:Unknown
+    a btx:SpecialResponse ;
+    rdfs:label "unknown" ;
+    rdfs:comment
+        "Asserts that the applicable value is unknown." .
+
+btx:NoValue
+    a btx:SpecialResponse ;
+    rdfs:label "no value" ;
+    rdfs:comment
+        "Asserts that no applicable value exists." .
+
+btx:Withheld
+    a btx:SpecialResponse ;
+    rdfs:label "withheld" ;
+    rdfs:comment
+        "Indicates that the value is deliberately not disclosed." .

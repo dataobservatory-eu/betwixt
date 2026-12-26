@@ -518,6 +518,74 @@ render_review(
   path = here::here("data-raw", "wikimuseum")
 )
 
+example_candidates$label
+
+example_candidates_hu <- example_candidates %>%
+  mutate ( alternative_label = c(
+    'ing (ERM B 159:107)',
+    'zokni (ERM B 152:55/ab)',
+    'harisnya (ERM B 176:40/ab)',
+    'öv (ERM B 139:50)',
+    'fejék (ERM B 106:11)',
+    '[fordítsd le] (ERM B 176:136/ab)',
+    '[fordítsd le] (SU6191:2)',
+    'ing (SU2191:1)'
+  )) %>%
+  mutate ( exhibition_room = case_when(
+    exhibition_room == "Garments for Women" ~ "Női viseletek",
+    exhibition_room == "Garments for Men" ~ "Férfi viseletek",
+    exhibition_room == "No Exhibition Room" ~ "Ne legyen kiállítva"
+  )) %>%
+  mutate ( exhibition_room_range =
+             " Női viseletek | Férfi viseletek | Ne legyen kiállítva | <other>")
+
+example_candidates_hu$alternative_description <-
+  "<magyar fordítás helye>"
+
+
+render_review(
+  example_candidates_hu,
+  title = "Udmurt népviseleti gyűjtemény",
+  description = paste(
+    "Ellenőrizd a kiállítási anyag adatait és készítsd el a hiányzó cimkéket, ",
+    "tárgyleírásokat magyar nyelven. Választ ki, hogy melyik virtuális szobába, ",
+    "azaz galéria-lapra kerüljön a tárgy.",
+    "A Defer gomb megnyomásával félreteheted azt az adatot, amiről nincsen elég ",
+    "tudásod.  A Reject gomb megnyomásával jelezhetet azt a téves mezőt, amit ",
+    "nem tudsz javítani. A Finalize gomb megnyomásával jóváhagyhatsz egy rekordot."
+  ),
+  reviewer_name = "Antal Dániel",
+  reviewer_iri = "https://orcid.org/0000-0001-7513-6760",
+  table_id = "udmurt_minta-adattabla-1",
+  table_iri = "https://doi.org/10.5281/zenodo.24448050",
+  project_id = "finfair",
+  row_comment = TRUE,
+  review_comment = TRUE,
+  filename_stem = "udmurt_minta-adattabla",
+  path = here::here("data-raw", "wikimuseum")
+)
+
+render_review(
+  example_candidates,
+  title = "Udmurt népviseleti gyűjtemény",
+  description = paste(
+    "Review the proposed descriptions and metadata of",
+    "Udmurt ethnographic clothing objects.",
+    "Classification: select the exhibition room.",
+    "Description: if necessary, create a more suitable description for ",
+    "the exhibition's target audience."
+  ),
+  reviewer_name = "Ieva Pigozne",
+  reviewer_iri = "https://orcid.org/0000-0003-1726-0928",
+  table_id = "udmurt_clothing_example-1",
+  table_iri = "https://doi.org/10.5281/zenodo.24448050",
+  project_id = "finfair",
+  row_comment = TRUE,
+  review_comment = TRUE,
+  filename_stem = "udmurt_exhibition_example_clothing",
+  path = here::here("data-raw", "wikimuseum")
+)
+
 devtools::load_all()
 
 

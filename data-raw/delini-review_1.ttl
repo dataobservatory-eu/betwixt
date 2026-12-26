@@ -1,0 +1,185 @@
+@prefix btx: <https://usebetwixt.com/ns/> .
+@prefix schema: <https://schema.org/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://id.reprex.nl/delini/delini-review_1/candidate>
+    a schema:Dataset
+    ; schema:name "Deliņi farmstead review"
+    ; prov:wasGeneratedBy <https://id.reprex.nl/delini/delini-review_1/candidate-activity>
+    ; btx:assertion <https://id.reprex.nl/delini/delini-review_1/candidate/assertion/1>, <https://id.reprex.nl/delini/delini-review_1/candidate/assertion/2>, <https://id.reprex.nl/delini/delini-review_1/candidate/assertion/3>, <https://id.reprex.nl/delini/delini-review_1/candidate/assertion/4>, <https://id.reprex.nl/delini/delini-review_1/candidate/assertion/5>, <https://id.reprex.nl/delini/delini-review_1/candidate/assertion/6>, <https://id.reprex.nl/delini/delini-review_1/candidate/assertion/7>, <https://id.reprex.nl/delini/delini-review_1/candidate/assertion/8>, <https://id.reprex.nl/delini/delini-review_1/candidate/assertion/9>, <https://id.reprex.nl/delini/delini-review_1/candidate/assertion/10> .
+
+<https://id.reprex.nl/delini/delini-review_1/reviewed-1>
+    a schema:Dataset
+    ; schema:name "Deliņi farmstead review"
+    ; prov:wasGeneratedBy <https://id.reprex.nl/delini/delini-review_1/activity>
+    ; prov:wasDerivedFrom <https://id.reprex.nl/delini/delini-review_1/candidate>
+    ; btx:assertion <https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/1>, <https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/2>, <https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/3>, <https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/4>, <https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/5>, <https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/6>, <https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/7>, <https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/8>, <https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/9>, <https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/10> .
+
+<https://id.reprex.nl/delini/delini-review_1/candidate-activity>
+    a prov:Activity
+    ; prov:endedAtTime "2026-10-09T07:32:16Z"^^xsd:dateTime .
+
+
+
+<https://id.reprex.nl/delini/delini-review_1/activity>
+    a prov:Activity
+    ; prov:wasAssociatedWith <https://id.reprex.nl/delini/delini-review_1/reviewer>
+    ; prov:wasInformedBy <https://id.reprex.nl/delini/delini-review_1/candidate-activity>
+    ; prov:startedAtTime "2026-10-09T07:37:39Z"^^xsd:dateTime
+    ; prov:endedAtTime "2026-10-09T07:39:14Z"^^xsd:dateTime .
+
+<https://id.reprex.nl/delini/delini-review_1/reviewer>
+    a prov:Agent
+    ; rdfs:label "Anna Mester" .
+
+<https://id.reprex.nl/delini/delini-review_1/candidate/assertion/1>
+    a btx:Assertion
+    ; btx:rowId 1
+    ; btx:subject "fuds:Q7328"
+    ; btx:predicate "label"
+    ; btx:value "Delini farmstead" .
+
+<https://id.reprex.nl/delini/delini-review_1/candidate/assertion/2>
+    a btx:Assertion
+    ; btx:rowId 1
+    ; btx:subject "fuds:Q7328"
+    ; btx:predicate "description"
+    ; btx:value "the farmhouse of the Delini farmstead" .
+
+<https://id.reprex.nl/delini/delini-review_1/candidate/assertion/3>
+    a btx:Assertion
+    ; btx:rowId 2
+    ; btx:subject "tablet-woven sash (PLM 1234)"
+    ; btx:predicate "label"
+    ; btx:value "tablet-woven sash (PLM 1234)" .
+
+<https://id.reprex.nl/delini/delini-review_1/candidate/assertion/4>
+    a btx:Assertion
+    ; btx:rowId 2
+    ; btx:subject "tablet-woven sash (PLM 1234)"
+    ; btx:predicate "description"
+    ; btx:value "a tablet-woven sash in the master bedroom of the Delini farmhouse" .
+
+<https://id.reprex.nl/delini/delini-review_1/candidate/assertion/5>
+    a btx:Assertion
+    ; btx:rowId 3
+    ; btx:subject "bed (PLM 7201)"
+    ; btx:predicate "label"
+    ; btx:value "bed (PLM 7201)" .
+
+<https://id.reprex.nl/delini/delini-review_1/candidate/assertion/6>
+    a btx:Assertion
+    ; btx:rowId 3
+    ; btx:subject "bed (PLM 7201)"
+    ; btx:predicate "description"
+    ; btx:value "a bed in the master bedroom of the Delini farmhouse" .
+
+<https://id.reprex.nl/delini/delini-review_1/candidate/assertion/7>
+    a btx:Assertion
+    ; btx:rowId 4
+    ; btx:subject "record (LOAM/archive/box23/12)"
+    ; btx:predicate "label"
+    ; btx:value "record (LOAM/archive/box23/12)" .
+
+<https://id.reprex.nl/delini/delini-review_1/candidate/assertion/8>
+    a btx:Assertion
+    ; btx:rowId 4
+    ; btx:subject "record (LOAM/archive/box23/12)"
+    ; btx:predicate "description"
+    ; btx:value "a record containing two photographs of the Delini farmhouse" .
+
+<https://id.reprex.nl/delini/delini-review_1/candidate/assertion/9>
+    a btx:Assertion
+    ; btx:rowId 5
+    ; btx:subject "record (LOAM/archive/box23/13)"
+    ; btx:predicate "label"
+    ; btx:value "record (LOAM/archive/box23/13)" .
+
+<https://id.reprex.nl/delini/delini-review_1/candidate/assertion/10>
+    a btx:Assertion
+    ; btx:rowId 5
+    ; btx:subject "record (LOAM/archive/box23/13)"
+    ; btx:predicate "description"
+    ; btx:value "a floor plan of the Delini farmhouse prepared for its reconstruction" .
+
+<https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/1>
+    a btx:Assertion
+    ; btx:rowId 1
+    ; btx:subject "fuds:Q7328"
+    ; btx:predicate "label"
+    ; btx:value "Delini farmstead"
+    ; btx:status btx:Pending .
+
+<https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/2>
+    a btx:Assertion
+    ; btx:rowId 1
+    ; btx:subject "fuds:Q7328"
+    ; btx:predicate "description"
+    ; btx:value "the farmhouse of the Delini farmstead_ IT IS TRUE"
+    ; btx:status btx:Pending .
+
+<https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/3>
+    a btx:Assertion
+    ; btx:rowId 2
+    ; btx:subject "tablet-woven sash (PLM 1234)"
+    ; btx:predicate "label"
+    ; btx:value "tablet-woven sash (PLM 1234)"
+    ; btx:status btx:Corroborated .
+
+<https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/4>
+    a btx:Assertion
+    ; btx:rowId 2
+    ; btx:subject "tablet-woven sash (PLM 1234)"
+    ; btx:predicate "description"
+    ; btx:value "a tablet-woven sash in the master bedroom of the Delini farmhouse"
+    ; btx:status btx:Corroborated .
+
+<https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/5>
+    a btx:Assertion
+    ; btx:rowId 3
+    ; btx:subject "bed (PLM 7201)"
+    ; btx:predicate "label"
+    ; btx:value "bed (PLM 7201)"
+    ; btx:status btx:Pending .
+
+<https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/6>
+    a btx:Assertion
+    ; btx:rowId 3
+    ; btx:subject "bed (PLM 7201)"
+    ; btx:predicate "description"
+    ; btx:value "a single bed in the master bedroom of the Delini farmhouse"
+    ; btx:status btx:Pending .
+
+<https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/7>
+    a btx:Assertion
+    ; btx:rowId 4
+    ; btx:subject "record (LOAM/archive/box23/12)"
+    ; btx:predicate "label"
+    ; btx:value "record (LOAM/archive/box23/12)"
+    ; btx:status btx:Corroborated .
+
+<https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/8>
+    a btx:Assertion
+    ; btx:rowId 4
+    ; btx:subject "record (LOAM/archive/box23/12)"
+    ; btx:predicate "description"
+    ; btx:value "a record containing two photographs of the Delini farmhouse"
+    ; btx:status btx:Corroborated .
+
+<https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/9>
+    a btx:Assertion
+    ; btx:rowId 5
+    ; btx:subject "record (LOAM/archive/box23/13)"
+    ; btx:predicate "label"
+    ; btx:value "record (LOAM/archive/box23/13)"
+    ; btx:status btx:Corroborated .
+
+<https://id.reprex.nl/delini/delini-review_1/reviewed-1/assertion/10>
+    a btx:Assertion
+    ; btx:rowId 5
+    ; btx:subject "record (LOAM/archive/box23/13)"
+    ; btx:predicate "description"
+    ; btx:value "a floor plan of the Delini farmhouse prepared for its reconstruction"
+    ; btx:status btx:Corroborated .

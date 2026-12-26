@@ -1,0 +1,418 @@
+---
+title: "Kazan documentation"
+format: html
+editor: visual
+---
+
+## Archival records
+
+## Candidate dataset: Kazan archival records
+
+The candidate dataset describes archival records and their physical and digital instantiations. Each row represents an observation submitted for semantic review. The variables are organised according to the Betwixt candidate dataset structure.
+
+### Input variables
+
+Input variables identify and describe the source material supplied for processing or review. They do not necessarily describe the archival record itself.
+
+During the review phase, these variables help you match scanned images, photographs or PDF documents with their corresponding archival descriptions.
+
+| Variable | Definition | Expected values / format | Example |
+| --- | --- | --- | --- |
+| `input_url` | URL identifying or providing access to the supplied source. | URL | |
+| `input_media_url` | Location of the supplied photograph, scan or other digital representation. | Relative file path or URL | `scans/R001.jpg` |
+| `input_label` | Short identifier or human-readable name of the supplied source. | Text | TAT-F-П15-O-1-D-1063 |
+| `input_description` | Original catalogue entry, archival citation or accompanying source description. | Verbatim text in the original language | Ф. П15, Оп.1, Д.1063. |
+| `input_predicate` | Semantic relationship between the supplied input and the subject being described, for example, `depicts` or `documents`. | Predicate label, IRI or prefixed IRI | depicts |
+
+#### Organising your source files
+
+When working with locally stored photographs or scanned documents, you will normally only need to provide `input_media_url` to locate the digital files.
+
+We recommend organising the source files in a dedicated subfolder alongside the catalogue spreadsheet. You can maintain this folder on Google Drive or on your local computer and share it with us as a ZIP archive.
+
+For example, if you are working with archival fonds 15, you could organise your files as follows:
+
+```text
+fonds_15/
+├── fonds_15_archival_records.xlsx
+└── scans/
+    ├── scan_1.jpg
+    └── scanned_book.pdf
+```
+
+In the spreadsheet, you only need to record the relative file paths:
+
+| `row_id` | `input_media_url` |
+| --- | --- |
+| 1 | `scans/scan_1.jpg` |
+| 2 | `scans/scanned_book.pdf` |
+
+**Important:** Use relative file paths rather than absolute paths specific to your computer. This allows us to open the catalogue and its associated images and documents on another computer without changing the file references.
+
+Please preserve the folder structure when sharing or transferring the files.
+
+#### Publishing the digital catalogue
+
+If you later decide to publish the catalogue and the associated digital representations or thumbnails online, we can replace the relative file paths with public URLs.
+
+For example:
+
+| Local file path | Public URL |
+| --- | --- |
+| `scans/scan_1.jpg` | `https://mykazancollection.ru/scans/scan_1.jpg` |
+| `scans/scanned_book.pdf` | `https://mykazancollection.ru/scans/scanned_book.pdf` |
+
+This allows us to prepare and review the catalogue locally before making it publicly accessible, without changing the underlying archival descriptions.
+
+If you intend to publish the archival catalogue primarily for a Russian audience, we recommend considering a Russian domain name (`.ru`). The domain name used above is illustrative.
+
+The decision about where and how to publish the catalogue can be made later. It is not necessary to establish a website before starting the cataloguing and review process.
+
+### Identification and descriptive variables
+
+These variables identify and describe the resource that we intend to catalogue. They provide the basic information needed to identify, search for and understand each archival record, independently of where the catalogue is eventually published.
+
+| Variable | Definition | Expected values / format | Example |
+| --- | --- | --- | --- |
+| `label` | Preferred human-readable name of the resource ([skos:prefLabel](http://www.w3.org/2004/02/skos/core#prefLabel)). | Text, Russian | Протоколы заседаний бюро |
+| `description` | Short description of the resource ([dcterms:description](http://purl.org/dc/terms/description)). | Text, Russian | Архивное дело |
+| `alternative_label` | Alternative-language label of the resource. | Text, English | Minutes of bureau meetings |
+| `alternative_description` | Alternative-language description of the resource ([dcterms:description](http://purl.org/dc/terms/description)). | Text, English | Archival file |
+| `subject` | Identifier of the resource being described ([rdf:subject](http://www.w3.org/1999/02/22-rdf-syntax-ns#subject)). | Local or persistent identifier | `fuds:R001` |
+
+#### Identifying catalogue records
+
+The identifier `fuds:R001` is a temporary placeholder. It allows us to identify and refer to individual records during the preparation and review of the catalogue, before a permanent identifier is assigned.
+
+For example, if you decide to publish this archival catalogue in the **Finno-Ugric Data Sharing Space**, we would publish each catalogue record as metadata, without necessarily publishing the digitised photographs, documents or books themselves.
+
+Each catalogue record would receive a newly assigned Wikibase identifier, similar to the following existing record:
+
+<https://reprexbase.eu/fu/Item:Q7304>
+
+In this example, the Wikibase identifier (QID) is `Q7304`, and its prefixed form in our system is `fuds:Q7304`.
+
+Our system automatically assigns a new identifier to each newly created record. It is good practice to use a _semantically meaningless identifier_ that does not encode information about the record's content, classification, date or location. The catalogue record should speak for itself through its descriptive metadata.
+
+This also allows us to correct, enrich or reclassify a catalogue record without changing its identifier.
+
+The original archival reference or inventory number is preserved separately in the `local_identifier` variable.
+
+#### Choosing a publication repository
+
+If you decide to publish the catalogue elsewhere, we can replace the temporary identifiers with identifiers appropriate to the chosen repository.
+
+We could also establish a small, dedicated repository under a Russian domain name, should you prefer to maintain and publish the catalogue independently.
+
+For example:
+
+| Temporary identifier | Possible permanent identifier |
+| --- | --- |
+| `fuds:R001` | `https://mykazancollection.ru/catalogue/R001` |
+| `fuds:R002` | `https://mykazancollection.ru/catalogue/R002` |
+| `fuds:R003` | `https://mykazancollection.ru/catalogue/R003` |
+
+The domain name and identifiers above are illustrative.
+
+The choice of publication platform does not need to be made at this stage. We can prepare, enrich and review the catalogue using temporary identifiers and assign permanent identifiers once the publication arrangements have been established.
+
+#### Publishing catalogue metadata and digitised resources separately
+
+An important principle of our approach is that the publication of catalogue metadata and the publication of digitised resources can be managed independently.
+
+If you have permission to publish a thumbnail of a photograph, the cover of a manuscript or even a full-resolution digital copy, these resources could be published in a repository hosted in Russia.
+
+For example:
+
+| Resource | Possible publication URL |
+| --- | --- |
+| Catalogue record | `https://mykazancollection.ru/catalogue/R003` |
+| Thumbnail | `https://mykazancollection.ru/thumbnails/R003_thumbnail.jpg` |
+| Full-resolution image | `https://mykazancollection.ru/downloads/R003.jpg` |
+
+This arrangement would allow us to keep the digitised material in Russia while maintaining two interoperable copies of the catalogue metadata: one in Russia and another in the **Finno-Ugric Data Sharing Space**.
+
+Hypothetically, the following two catalogue records could describe the same archival resource:
+
+- `https://reprexbase.eu/fu/Item:Q11108`
+- `https://mykazancollection.ru/catalogue/R003`
+
+The identifier `Q11108` is hypothetical and is used here for illustration only.
+
+Both catalogue records could contain the same information about the identity, label, description and other characteristics of the archival resource. Both could also point to the same digitised resource published in Russia:
+
+<https://mykazancollection.ru/downloads/R003.jpg>
+
+There would be no need to duplicate the digitised resource outside Russia simply because its catalogue metadata is published in more than one repository.
+
+#### An existing example from the Finno-Ugric Data Sharing Space
+
+Consider our existing catalogue record describing an Udmurt traditional shirt:
+
+<https://reprexbase.eu/fu/Item:Q7304>
+
+The catalogue record links to a photograph of the object published on Wikimedia Commons:
+
+<https://commons.wikimedia.org/wiki/File:216789_ERM_B159_5_216789.jpg>
+
+The same catalogue record also links to the Estonian museum collections portal:
+
+<https://www.muis.ee/en_GB/museaalview/621359>
+
+The museum portal provides access to digital representations of the original object in different formats and resolutions, including a thumbnail, a full-resolution JPEG and a full-resolution TIFF image.
+
+This example illustrates how different institutions and repositories can contribute to the description, preservation and accessibility of the same cultural heritage resource without having to duplicate all the associated digital files.
+
+#### Independent publication and access arrangements
+
+The publication of the catalogue metadata and the publication of the digitised resource — whether a photograph, book, manuscript or archival document — can therefore follow separate arrangements.
+
+| Publication arrangement | Catalogue metadata | Digitised resources |
+| --- | --- | --- |
+| Domestic publication | Russia | Russia |
+| Shared catalogue | Russia and the Finno-Ugric Data Sharing Space | Russia |
+| Shared catalogue with selected images | Russia and the Finno-Ugric Data Sharing Space | Selected thumbnails or images in both repositories |
+| Fully shared publication | Russia and the Finno-Ugric Data Sharing Space | Russia and international repositories |
+
+The appropriate arrangement can be determined according to the permissions granted by the holding institutions, applicable copyright and other legal requirements, and your own publication preferences.
+
+The geographical location of the repository and the geographical accessibility of its contents are separate considerations. Material hosted in Russia may be publicly accessible internationally or subject to access restrictions.
+
+**There is no requirement to publish the digitised resources internationally in order to participate in the Finno-Ugric Data Sharing Space.** We can collaborate on preparing, reviewing, enriching and publishing the catalogue metadata while respecting the conditions under which the original archival material and its digital representations may be made accessible.
+
+
+### Domain variables
+
+These variables describe the archival record, its physical and digital instantiations, custodianship and accessibility. Wherever possible, we use properties defined in the [Records in Contexts Ontology (RiC-O)](https://www.ica.org/standards/RiC/RiC-O_1-1.html), developed by the International Council on Archives (ICA).
+
+| Variable | Definition | Expected values / format | Example |
+| --- | --- | --- | --- |
+| `instance_of` | Class to which the resource belongs ([rdf:type](http://www.w3.org/1999/02/22-rdf-syntax-ns#type)). | Controlled vocabulary |  [record](https://www.ica.org/standards/RiC/ontology#Record); [record set](https://www.ica.org/standards/RiC/ontology#RecordSet); [record part](https://www.ica.org/standards/RiC/ontology#RecordPart) |
+| `held_by` | Institution currently holding the archival resource ([rico:hasOrHadHolder](https://www.ica.org/standards/RiC/ontology#hasOrHadHolder)). | Institution name or identifier | Государственный архив Республики Татарстан |
+| `local_identifier` | Identifier assigned to the resource within its holding institution ([dcterms:identifier](http://purl.org/dc/terms/identifier)). | Original archival reference or inventory number | Ф. П15, Оп.1, Д.1063 |
+| `member_of` | Archival record set to which the record belongs ([rico:isOrWasIncludedIn](https://www.ica.org/standards/RiC/ontology#isOrWasIncludedIn)). | Record set name or identifier | Фонд П15 |
+| `part_of` | Larger record of which the described resource forms a component ([rico:isDirectConstituentOf](https://www.ica.org/standards/RiC/ontology#isDirectConstituentOf)). | Record name or identifier | Archival file containing a photograph |
+| `digital_instantiation` | Digital embodiment of the archival record, if you have the chance to digitise it, or it is already accessible:  ([rico:hasOrHadDigitalInstantiation](https://www.ica.org/standards/RiC/ontology#hasOrHadDigitalInstantiation)). | Filename, relative path or URI | `R001.pdf` |
+| `has_subject` | Person, place, event or other entity that the resource concerns ([rico:hasOrHadSubject](https://www.ica.org/standards/RiC/ontology#hasOrHadSubject)). | Name or identifier | Udmurt students; a specific peron's name |
+| `has_creation_date` | Date or period associated with the creation of the resource ([rico:hasCreationDate](https://www.ica.org/standards/RiC/ontology#hasCreationDate)). | Date, year or date range | 1924–1925 |
+| `has_creator` | Person or institution responsible for creating the resource ([rico:hasCreator](https://www.ica.org/standards/RiC/ontology#hasCreator)). | Name or identifier | Вотско-марийская секция |
+| `has_documentary_form_type` | Documentary form of the record ([rico:hasDocumentaryFormType](https://www.ica.org/standards/RiC/ontology#hasDocumentaryFormType)). | Controlled vocabulary | meeting minutes |
+| `has_language` | Language of the intellectual content of the record ([rico:hasOrHadLanguage](https://www.ica.org/standards/RiC/ontology#hasOrHadLanguage)). | Language name or identifier | f.e.  [Russian](https://www.wikidata.org/wiki/Q7737); [Udmurt](https://www.wikidata.org/wiki/Q13238) |
+| `has_carrier_type` | Category of physical material on which the information is recorded ([rico:hasCarrierType](https://www.ica.org/standards/RiC/ontology#hasCarrierType)). | Controlled vocabulary | e.g. [paper](http://vocab.getty.edu/aat/300014109); [photographic paper](http://vocab.getty.edu/aat/300014190) |
+| `has_production_technique` | Technique used to produce the physical instantiation ([rico:hasProductionTechniqueType](https://www.ica.org/standards/RiC/ontology#hasProductionTechniqueType)). | Controlled vocabulary | e.g. [printing](http://vocab.getty.edu/aat/300053319); [typewriting](http://vocab.getty.edu/aat/300247929) |
+| `access_url` | URL providing access to the resource or its catalogue entry. | URL | |
+| `conditions_of_access` | Conditions governing access to the resource ([rico:conditionsOfAccess](https://www.ica.org/standards/RiC/ontology#conditionsOfAccess)). | Text | Consultation in the archival reading room |
+| `conditions_of_use` | Conditions governing reproduction, publication or reuse of the resource ([rico:conditionsOfUse](https://www.ica.org/standards/RiC/ontology#conditionsOfUse)). | Text | Publication requires permission |
+| `quality_of_representation_note` | Information about the quality of an instantiation ([rico:qualityOfRepresentationNote](https://www.ica.org/standards/RiC/ontology#qualityOfRepresentationNote)). | Text | Partially illegible photographic reproduction |
+
+#### Choosing the unit of description
+
+One of the most important decisions when preparing an archival catalogue is choosing the unit of description. We distinguish between three basic types of archival resources:
+
+1. **[Record](https://www.ica.org/standards/RiC/ontology#Record):** For our practical purposes, a record is an individual archival resource that can be identified, accessed and described. Archives do not always provide catalogue identifiers at the level of individual records. For example, the archival catalogue may identify a box or a file within Fonds 15 without individually identifying the documents it contains. In such cases, deciding what constitutes an individual record requires the researcher's judgement. A record may be a manuscript, a letter, a letter together with its envelope, a photograph or an application form.
+
+2. **[Record part](https://www.ica.org/standards/RiC/ontology#RecordPart):** A record part is a component of a larger record. For example, a photograph attached to an application form may be described as a record part. It is generally worth describing a record part separately only when it has independent research, documentary or publication value. In our project, this will primarily concern photographs in albums, photographs attached to documents, and photographs reproduced on the pages of books or manuscripts.
+
+3. **[Record set](https://www.ica.org/standards/RiC/ontology#RecordSet):** A record set is a grouping of records brought together according to some organising principle. For our purposes, it is particularly important to understand how the records are organised locally in the archives in Kazan. A fonds, an inventory-level grouping, or an archival file containing several individual documents may constitute a record set. For example, Ф. П15, Оп.1 may identify a grouping of archival files within Fonds П15. We can also create new digital record sets, such as a collection of photographs of Udmurt students, even if the original photographs are held in different archives, museums or libraries.
+
+There is no serious problem if you initially describe something as a record set or a record part when it would be more appropriately classified as a record. We can review and adjust these classifications later.
+
+The most important consideration is to establish a useful **unit of description** that allows a researcher to identify and locate the material both physically in the original archive and digitally in our catalogue.
+
+#### Recording archival relationships
+
+We use two variables to describe the relationships between archival resources:
+
+| Variable | Purpose | Example |
+| --- | --- | --- |
+| `member_of` | Identifies the record set to which a record or another record set belongs. | An archival file identified as Ф. П15, Оп.1, Д.1063 belongs to the grouping Ф. П15, Оп.1 within Fonds П15. |
+| `part_of` | Identifies the larger record of which the described resource forms a component. | An identification photograph attached to an application form, a photograph reproduced on a book page, or a photograph enclosed with a letter and treated as part of that record. |
+
+These relationships allow us to reconstruct the archival hierarchy digitally without losing the original organisation of the material.
+
+For example, we may encounter the following structure:
+
+- Fonds П15 (record set)
+    - Опись 1 (record set)
+        - Дело 1063 (record or record set, depending on its contents)
+            - Individual document (record)
+                - Photograph attached to the document (record part)
+
+We do not necessarily need to describe every level of this hierarchy immediately. However, preserving the original archival references will allow us to reconstruct these relationships later.
+
+We can also create new digital collections without changing the original archival relationships. For example, photographs of Udmurt students held in different archival institutions may become members of a new thematic digital record set while retaining their original archival provenance.
+
+#### Priorities during an archival visit
+
+Some information is much easier to collect while you have physical access to the original archival material. Other information can be added later if we have sufficiently good digital copies.
+
+The highest priority is to record the holding institution, the original archival reference or inventory number, and the relationship of the document to its original archival collection.
+
+It is also particularly useful to establish the date or approximate period of creation while consulting the original material. Dates may be recorded on the reverse of a photograph, on an envelope, in accompanying documents or elsewhere in the archival file. Such information may not be visible in a digital copy of the principal document.
+
+| Variable | Priority during an archival visit | Reason |
+| --- | --- | --- |
+| `instance_of` | High | Establishes the initial unit of description. |
+| `held_by` | Essential | Identifies the institution holding the original material. |
+| `local_identifier` | Essential | Allows the original material to be located again. |
+| `member_of` | High | Preserves the original archival organisation. |
+| `part_of` | High, where applicable | Preserves the relationship between a document and its components. |
+| `digital_instantiation` | High, where permitted | Allows us to continue describing and reviewing the material remotely. |
+| `has_subject` | Can be enriched later | People, places, organisations and events can often be identified from digital copies. |
+| `has_creation_date` | High | Dating information may be available only in the original archival context. |
+| `has_creator` | High, if known locally | Information about authorship or provenance may not appear in the digitised document. |
+| `has_documentary_form_type` | Can be enriched later | The documentary form can often be identified from a digital copy. |
+| `has_language` | Can be enriched later | Languages can generally be identified from readable digital copies. |
+| `has_carrier_type` | Useful to record locally | Physical materials cannot always be reliably identified from digital images. |
+| `has_production_technique` | Useful to record locally | Some production techniques are difficult to distinguish from digital reproductions. |
+| `access_url` | Can be enriched later | Online catalogue entries and digital resources can be linked subsequently. |
+| `conditions_of_access` | High | The holding institution may provide information that is not available online. |
+| `conditions_of_use` | High | It is important to establish whether digitisation, reproduction and publication are permitted. |
+| `quality_of_representation_note` | Can be enriched later | The quality and completeness of digital copies can be assessed during review. |
+
+#### What can we do after digitisation?
+
+The subject and language of a record are very important descriptive variables. However, if you can provide readable digital copies, we can often describe these characteristics together at a later stage.
+
+We can assist with:
+
+- Identifying people, places, institutions and historical events.
+- Identifying the languages used in the documents.
+- Transcribing printed, typewritten or handwritten text.
+- Translating labels and descriptions into English.
+- Classifying documentary forms.
+- Linking people, places and institutions to existing authority records.
+- Creating thematic digital collections.
+- Reviewing and improving the catalogue descriptions.
+
+You do not need to complete every variable during your archival visit. It is more important to collect information that would be difficult or impossible to recover without returning to the archive.
+
+If digitisation is permitted, a well-identified digital copy with a reliable archival reference is an excellent starting point for our collaborative work.
+
+### Review variables
+
+These variables support the collaborative preparation and review of the catalogue. They do not constitute domain assertions about the archival record and are not intended to become part of the published catalogue metadata.
+
+They provide a communication channel between the researcher collecting the material in Kazan and the colleagues assisting with the description, translation, identification and semantic enrichment of the archival resources.
+
+| Variable | Definition | Expected values / format | Example |
+| --- | --- | --- | --- |
+| `row_comment` | Comment concerning an individual observation, including uncertainties, corrections or questions for the data manager. | Free text | The archival reference should be verified. |
+| `review_comment` | General comment concerning the entire review table. | Free text | Some photographs require further identification. |
+
+#### Communicating uncertainties and questions
+
+You do not need to resolve every question or uncertainty before sending us the catalogue. You can use the `row_comment` field to draw our attention to specific problems, request assistance or explain why certain information is missing.
+
+For example:
+
+- I am not sure whether this should be described as a record or a record set.
+- The handwritten text on the reverse of the photograph is difficult to read.
+- I believe that these two photographs depict the same person.
+- Please help identify the people in this photograph.
+- Please check the English translation of the label.
+- I have permission to digitise this document, but publication permissions are not yet clear.
+- I will need to consult the original document again during my next archival visit.
+
+The `review_comment` field serves a similar purpose at the level of the entire catalogue or batch of records. For example, you can explain that a collection has only been partially digitised, that certain archival references still need verification, or that you would like us to prioritise the identification of particular photographs.
+
+Comments can be written in Russian or English.
+
+#### Collaborative review
+
+After receiving your catalogue and the associated digital files, we can prepare an interactive review table in which we propose additional descriptions, translations, classifications and identifications.
+
+You will be able to examine these proposals alongside the original source material, accept or correct them, reject incorrect suggestions, or defer decisions that require further research.
+
+The review process is not an examination of your work. It is a collaborative process through which we combine your knowledge of the archival material and its historical context with our expertise in data management, semantic enrichment and digital publication.
+
+You should feel free to leave uncertain values empty and explain the uncertainty in a comment. It is preferable to record an open question rather than introduce information that cannot yet be substantiated.
+
+Both review comment fields are optional.
+
+### Context variables
+
+Context variables are introduced when preparing the data for review, rather than during the initial data collection. They provide contextual evidence that helps the reviewer evaluate the proposed descriptions, classifications and identifications.
+
+Sometimes we receive information from an authoritative source that we want to take as given for the purposes of a particular review. We want this information to remain visible to the reviewer, but we do not want it to be modified during the review process.
+
+For example, a local archivist may provide an Excel table describing photographs that you are allowed to inspect. This table may contain two columns: `photograph_label` and `inventory_number`.
+
+When preparing our review table, we can copy these columns with the `context_` prefix:
+
+| Original variable | Context variable | Purpose |
+| --- | --- | --- |
+| `photograph_label` | `context_photograph_label` | Preserves the original description supplied by the archivist. |
+| `inventory_number` | `context_inventory_number` | Preserves the original inventory number supplied by the archivist. |
+
+These values will be displayed as contextual evidence in the review table, but neither you nor any other reviewer will be asked to approve, reject or modify them.
+
+This does not necessarily mean that the information supplied by the archivist is correct. It means that we want to preserve it as received and that its correctness is not the subject of this particular review.
+
+For example, we may propose a more informative `label` for a photograph while preserving the original `context_photograph_label`. You can review and correct our proposed label without changing the original description supplied by the archive.
+
+If you discover an error in the contextual information, you can draw our attention to it using the `row_comment` field. We can then decide whether the information itself should become the subject of a separate review.
+
+You do not need to create context variables when collecting data. We will introduce them, where appropriate, when preparing the collaborative review tables.
+
+### Controlled vocabularies
+
+Controlled vocabularies serve at least three purposes:
+
+- **Data consistency:** We use controlled terms in drop-down menus to avoid typing errors, spelling variations and inconsistent terminology.
+- **Interoperability:** We use internationally recognised controlled vocabularies so that other researchers and information systems can understand and reuse your data without ambiguity.
+- **Conceptual guidance:** Controlled vocabularies help us organise information in a principled and systematic manner. They provide a conceptual framework for describing the material encountered during archival research.
+
+At the beginning of your exploration of the local sources, you will not necessarily know all the controlled terms that you will need. We can gradually extend our controlled vocabularies as your research progresses.
+
+A good working practice is to discuss new terms in our email correspondence. When you encounter a new type of document, physical carrier, production technique or other characteristic that is not yet included in our vocabulary, we can agree on an appropriate term and add it to the controlled values. This ensures that terminology remains consistent throughout the Excel data collection tables, the subsequent review tables and the publication-ready catalogue.
+
+Natural candidates for controlled vocabularies include:
+
+- The names of the archives, libraries and museums where you conduct your research. These should not have to be typed repeatedly.
+- The types of archival resources that you encounter.
+- Physical carrier types, such as paper or photographic paper.
+- Production techniques, such as printing, typewriting or photography.
+- Documentary forms, such as letters, application forms or meeting minutes.
+- Languages used in the documents.
+
+#### International controlled vocabularies
+
+One of the best-known international controlled vocabularies for describing cultural heritage collections is the [Art & Architecture Thesaurus (AAT)](https://www.getty.edu/research/tools/vocabularies/aat/), maintained by the Getty Research Institute. We already use this vocabulary in the Finno-Ugric Data Sharing Space.
+
+Whenever possible, we associate our controlled terms with internationally recognised concept identifiers (URIs). This allows us to use Russian, English or other language labels for the same concept without losing its semantic identity.
+
+For example, the Russian term *бумага* and the English term *paper* can refer to the same AAT concept. Researchers do not necessarily have to use the same language to describe their collections in an interoperable manner.
+
+We also use the Records in Contexts Ontology (RiC-O) for archival concepts and Wikidata identifiers for languages and other entities where appropriate.
+
+#### Initial controlled vocabularies
+
+The following controlled vocabularies provide suggested admissible values for selected domain variables. They are starting points rather than exhaustive lists and can be extended as the research progresses.
+
+| Variable | Admissible values |
+| --- | --- |
+| `instance_of` | [record](https://www.ica.org/standards/RiC/ontology#Record); [record set](https://www.ica.org/standards/RiC/ontology#RecordSet); [record part](https://www.ica.org/standards/RiC/ontology#RecordPart) |
+| `held_by` | Государственный архив Республики Татарстан; Национальный музей Удмуртской Республики имени Кузебая Герда; Department of Manuscripts and Rare Books of the N.I. Lobachevsky Scientific Library of Kazan Federal University |
+| `has_carrier_type` | [paper](http://vocab.getty.edu/aat/300014109); [photographic paper](http://vocab.getty.edu/aat/300014190); [negative film](http://vocab.getty.edu/aat/300127173); [glass negative](http://vocab.getty.edu/aat/300393160) |
+| `has_production_technique` | [printing](http://vocab.getty.edu/aat/300053319); [typewriting](http://vocab.getty.edu/aat/300247929); handwriting; [photography](http://vocab.getty.edu/aat/300054225); photographic reproduction |
+| `has_language` | [Russian](https://www.wikidata.org/wiki/Q7737); [Udmurt](https://www.wikidata.org/wiki/Q13238) |
+
+#### Extending controlled vocabularies
+
+If none of the available controlled terms adequately describes the material you encounter, do not select an inappropriate term simply because it is available in the drop-down menu.
+
+Instead, make a note of the new term or characteristic and communicate it to us. We can then find an appropriate concept in an international vocabulary or, if necessary, introduce a locally defined concept.
+
+The purpose of controlled vocabularies is to support your research, not to restrict what you can describe. We want the vocabulary to develop alongside your understanding of the archival material while maintaining consistency across the entire catalogue.
+
+### Special values
+
+Betwixt distinguishes between missing information, unknown values, non-applicable values and values outside the proposed controlled vocabulary.
+
+| Value | Meaning |
+| --- | --- |
+| Empty cell | No candidate value has been supplied yet. |
+| `<unknown>` | An applicable value may exist, but it is unknown. |
+| `<no-value>` | No applicable value exists. |
+| `<other>` | An applicable value exists outside the proposed controlled vocabulary. |

@@ -1,0 +1,66 @@
+
+<table id="review-table">
+  <thead><tr>
+    <th class="num">#</th>
+    <th>Input</th>
+    <th>Label</th>
+    <th>Description</th>
+    {{#has_alternative_label}}
+      <th>Alternative label</th>
+    {{/has_alternative_label}}
+    {{#has_alternative_description}}
+      <th>Alternative description</th>
+    {{/has_alternative_description}}
+    {{#assertion_headers}}
+      {{#has_subheading}}
+        <th><div class="predicate-heading">{{heading}}<small>{{subheading}}</small></div></th>
+      {{/has_subheading}}
+      {{^has_subheading}}
+        <th>{{heading}}</th>
+      {{/has_subheading}}
+    {{/assertion_headers}}
+    <th class="finalise-head">Finalise</th>
+    {{#row_comment}}
+      <th class="row-comment">Reviewer comment</th>
+    {{/row_comment}}
+    {{#context_headers}}
+      <th class="context-head">{{heading}}<small>Context — not reviewed</small></th>
+    {{/context_headers}}
+  </tr></thead>
+  <tbody>
+    {{#rows}}
+    <tr data-row="{{row_id}}" data-finalised="false" data-outcome="accept">
+      <td class="num">{{row_id}}</td>
+      <td class="evidence">{{#input_media}}<a class="evidence-media-link" href="{{url}}"{{#modal}} target="evidence-viewer" data-open="modal"{{/modal}}{{^modal}} target="_blank" rel="noopener"{{/modal}}><img src="{{url}}" alt="Input {{input_description}}"></a>{{/input_media}}{{#input_links}}<a class="evidence-link input-url" href="{{url}}" title="{{url}}"{{#modal}} target="evidence-viewer" data-open="modal"{{/modal}}{{^modal}} target="_blank" rel="noopener"{{/modal}}></a>{{/input_links}}<div class="media-id">{{input_description}}</div></td>
+      <td class="label"><input class="text-input" data-field="label" value="{{label}}" data-candidate="{{label}}"></td>
+      <td class="description"><textarea data-field="description" data-candidate="{{description}}">{{description}}</textarea></td>
+      {{#has_alternative_label}}
+        <td class="label"><input class="text-input" data-field="alternative_label" value="{{alternative_label}}" data-candidate="{{alternative_label}}"></td>
+      {{/has_alternative_label}}
+      {{#has_alternative_description}}
+        <td class="description"><textarea data-field="alternative_description" data-candidate="{{alternative_description}}">{{alternative_description}}</textarea></td>
+      {{/has_alternative_description}}
+      {{#assertions}}
+        {{>assertion}}
+      {{/assertions}}
+      <td class="finalise-cell">
+        <label class="finalise-control">
+          <input type="checkbox" class="finalise-check">
+          <span class="finalise-mark"></span>
+        </label>
+      </td>
+      {{#row_comment}}
+        <td class="row-comment"><textarea placeholder="Optional comment on row"></textarea></td>
+      {{/row_comment}}
+      {{#context}}
+        <td class="context" data-context="{{name}}" data-value="{{value}}">{{value}}</td>
+      {{/context}}
+    </tr>
+    {{/rows}}
+  </tbody>
+</table>
+<div id="candidate-provenance" hidden>
+  {{#candidate_provenance}}
+    <input data-provenance="{{name}}" value="{{value}}">
+  {{/candidate_provenance}}
+</div>

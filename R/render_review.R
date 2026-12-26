@@ -223,7 +223,7 @@ render_web_html_review <- function(
 
 
   # Generate the review table.
-  table_html <- review_context_html(
+  table_html <- review_context_html_v2(
     context,
     cols = cols,
     subheadings = subheadings,

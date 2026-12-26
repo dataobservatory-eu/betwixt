@@ -108,13 +108,7 @@ render_review(
   reviewer_iri = "https://orcid.org/0000-0001-7513-6760",
   review_comment = TRUE,
   table_id = "muis-garments",
-  filename_stem = "muis-garments-review",
+  filename_stem = "muis-garments-review-refactored",
   sequence = 0L,
-  path = here::here("inst", "examples")
-)
-
-file.copy(
-  from = here::here("inst", "examples", "muis-garments-review.html"),
-  to = here::here("tests", "testthat", "fixtures", "muis-garments-review.html"),
-  overwrite = TRUE
+  path = here::here("data-raw")
 )

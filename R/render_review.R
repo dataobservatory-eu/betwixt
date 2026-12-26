@@ -337,8 +337,8 @@ render_web_html_review <- function(
     original_filename = original_filename,
     original_created_at = original_created_at,
     filename_stem = filename_stem,
-    review_comment_html = review_comment_html,
-    provenance_footer = provenance_footer
+    review_comment = review_comment,
+    provenance = provenance
   )
 
   # Return the HTML directly when no output path is requested.

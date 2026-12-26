@@ -205,7 +205,7 @@ review_context_html <- function(
   rows <- vapply(context$rows, function(row) {
     assertions <- vapply(
       row$assertions,
-      assertion_html,
+      assertion_html_v2,
       character(1)
     )
 

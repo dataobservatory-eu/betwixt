@@ -581,3 +581,32 @@ test_that("review_pivot_longer() preserves concatenated value order", {
     c("Q1", "Q1", "Q1", "Q1", "Q2")
   )
 })
+
+
+test_that("review_pivot_longer() projects non-empty row comments", {
+  x <- create_candidate_dataset(
+    subject = paste0("example:Q", 1:4),
+    label = c("Farmhouse", "Barn", "Stable", "Mill")
+  )
+
+  x$row_comment <- c(
+    "Identification confirmed",
+    NA_character_,
+    "",
+    "Check date | consult archive"
+  )
+
+  result <- review_pivot_longer(x)
+  comments <- result[result$component == "row_comment", ]
+
+  expect_equal(nrow(comments), 2L)
+  expect_identical(comments$row_id, c(1L, 4L))
+  expect_identical(comments$subject, c("1", "4"))
+  expect_identical(comments$predicate, rep("hasComment", 2L))
+  expect_identical(
+    comments$value,
+    c("Identification confirmed", "Check date | consult archive")
+  )
+
+  expect_false(any(result$predicate == "row_comment"))
+})

@@ -1,9 +1,9 @@
 make_test_review_html <- function(
-    project_id = "example-project",
-    table_id = "example-table",
-    table_iri = "https://example.com/example-project/example-table",
-    review_comment = FALSE,
-    provenance = NULL
+  project_id = "example-project",
+  table_id = "example-table",
+  table_iri = "https://example.com/example-project/example-table",
+  review_comment = FALSE,
+  provenance = NULL
 ) {
   assemble_review_html(
     title = "Example Review",

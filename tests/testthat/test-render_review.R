@@ -517,3 +517,34 @@ test_that("render_review() supports missing table identity", {
     fixed = TRUE
   )
 })
+
+
+test_that("render_review() validates input link targets", {
+  candidate <- create_candidate_dataset(
+    subject = "example:Q1",
+    input_url = "https://example.org/article.html"
+  )
+
+  invalid_targets <- list(
+    "popup",
+    "_blank",
+    "",
+    NA_character_,
+    NULL,
+    character(),
+    TRUE,
+    1L,
+    c("blank", "modal")
+  )
+
+  for (target in invalid_targets) {
+    expect_error(
+      render_review(
+        candidate,
+        input_link_target = target
+      ),
+      "`input_link_target` must be 'blank' or 'modal'.",
+      fixed = TRUE
+    )
+  }
+})

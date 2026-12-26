@@ -1,4 +1,44 @@
 #' Prepare a wide review table for manifestation
+#'
+#' @description
+#' Transforms a prepared Betwixt review context into a structured context
+#' suitable for rendering a wide review table with Mustache. Separates
+#' presentation decisions from HTML generation.
+#'
+#' @details
+#' Prepares assertion and contextual column headings, evidence resources,
+#' descriptive fields, assertion controls, optional reviewer comments,
+#' and candidate provenance.
+#'
+#' In the wide representation, semantic predicates are associated with
+#' column identities. Individual assertions nevertheless retain their
+#' row-specific candidate values, permitted ranges, and definitions.
+#'
+#' Assertion-level manifestation contexts are prepared by
+#' `prepare_assertion_context()`. Display-only contextual information
+#' remains distinct from reviewable assertions.
+#'
+#' This function does not modify the source candidate dataset, generate
+#' HTML, or perform semantic validation.
+#'
+#' @param context A review context produced by `prepare_review_context()`.
+#' @param cols Optional named character vector of presentation labels
+#'   for assertion and contextual columns.
+#' @param subheadings Optional named character vector of presentation
+#'   subheadings for assertion columns.
+#' @param row_comment Logical indicating whether row-level reviewer
+#'   comments should be included.
+#' @param input_link_target Character string specifying how evidence
+#'   links are opened: `"blank"` for a new browser tab or `"modal"`
+#'   for an embedded viewer.
+#'
+#' @return A named list containing assertion and contextual headings,
+#'   presentation flags, row-level manifestation contexts, and
+#'   candidate provenance.
+#'
+#' @seealso `prepare_review_context()`, `prepare_assertion_context()`,
+#'   `review_context_html_v2()`, `render_manifest()`
+#'
 #' @keywords internal
 #' @noRd
 prepare_wide_review_context <- function(

@@ -34,3 +34,4 @@ importFrom(tidyr,
   pivot_longer,
   separate_longer_delim
 )
+importFrom(utils,modifyList)

@@ -474,3 +474,12 @@ candidate_test <- add_candidate_column(
     NA_character_
   )
 )
+
+render_review(
+  candidate_test,
+  title = "Assertion functionality test",
+  filename_stem = "assertion-test",
+  path = "."
+)
+
+browseURL("assertion-test.html")

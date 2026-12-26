@@ -22,33 +22,24 @@
 #' The function does not validate HTML, execute JavaScript or write files.
 #'
 #' @keywords internal
+#' @importFrom  utils modifyList
 #' @noRd
 render_manifest <- function(
-  title = "",
-  description = "",
-  tables = list(),
-  template = system.file(
-    "templates/document.mustache",
-    package = "manifest",
-    mustWork = TRUE
-  ),
-  partials = list(
-    table = readLines(system.file(
-      "templates/partials/table.mustache",
-      package = "manifest",
-      mustWork = TRUE
-    ))
-  ),
-  context = list(),
-  css = character(),
-  js = character()
+    title = "",
+    description = "",
+    tables = list(),
+    template,
+    partials = list(),
+    context = list(),
+    css = character(),
+    js = character()
 ) {
   if (!file.exists(template)) {
     stop("Template file does not exist.", call. = FALSE)
   }
 
   # Prepare the document context.
-  data <- modifyList(
+  data <- utils::modifyList(
     list(
       title = title,
       description = description,

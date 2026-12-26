@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<style>
+{{#css}}{{{content}}}{{/css}}
+</style>
+</head>
+<body>
+<main>
+<header class="review-header">
+<h1>{{title}}</h1>
+<p class="instructions">{{description}}</p>
+</header>
+<div class="table-wrap">
+{{>wide_table}}
+</div>
+<div class="footer">
+<span id="summary"></span>
+</div>
+<section class="review-meta">
+<h2>Review metadata</h2>
+<div class="reviewer-bottom">
+<label>Reviewer<input id="reviewer-name" type="text" value="{{reviewer_name}}"></label>
+<label>Reviewer email<input id="reviewer-email" type="email"></label>
+<label>Reviewer IRI (e.g. ORCID, ISNI, Wikidata)<input id="reviewer-iri" class="reviewer-iri-input" type="text" value="{{reviewer_iri}}"></label>
+<label>Project ID<input id="project-id" type="text" value="{{project_id}}" readonly></label>
+<label>Table ID<input id="table-id" type="text" value="{{table_id}}" readonly></label>
+<label>Table IRI<input id="table-iri" type="text" value="{{table_iri}}" readonly></label>
+<label>State sequence<input id="review-sequence" type="number" value="{{sequence}}" readonly></label>
+<label>Original filename<input id="original-filename" type="text" value="{{original_filename}}" readonly></label>
+<label>Filename<input id="review-filename" type="text" value="{{original_filename}}" readonly></label>
+<label>Original created at<input id="original-created-at" type="text" value="{{original_created_at}}" readonly></label>
+<label>Started at<input id="review-started-at" type="text" readonly></label>
+<label>Last saved at<input id="review-last-saved-at" type="text" readonly></label>
+<label>Ended at<input id="review-ended-at" type="text" readonly></label>
+<label>Status<input id="review-status" type="text" value="in-progress" readonly></label>
+</div>
+{{{review_comment_html}}}<input id="filename-stem" type="hidden" value="{{filename_stem}}">
+<div class="save-actions">
+<button id="save-draft" type="button">Save draft</button>
+<button id="save-final" type="button">Finalise review</button>
+</div>
+<div id="save-status" class="save-status"></div>
+</section>
+{{{provenance_footer}}}<footer class="site-footer">Created with Betwixt semantic review · <a href="https://github.com/dataobservatory-eu/betwixt" target="_blank" rel="noopener">GitHub</a> · <a href="https://doi.org/10.5281/zenodo.22091535" target="_blank" rel="noopener">doi:10.5281/zenodo.22091535</a></footer>
+</main>
+<script>
+{{#js}}{{{content}}}{{/js}}
+</script>
+</body>
+</html>
+

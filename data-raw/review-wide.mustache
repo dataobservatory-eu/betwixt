@@ -1,0 +1,45 @@
+<table id="review-table">
+  <thead>
+    <tr>
+      <th class="num">#</th>
+      <th>Input</th>
+      <th>Label</th>
+      <th>Description</th>
+      {{#columns}}
+        <th>{{name}}</th>
+      {{/columns}}
+      <th class="finalise-head">Finalise</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{#rows}}
+    <tr data-row="{{row_id}}"
+        data-finalised="false"
+        data-outcome="accept">
+      <td class="num">{{row_id}}</td>
+      <td class="evidence">
+        <div class="media-id"></div>
+      </td>
+      <td class="label">
+        <input class="text-input"
+               data-field="label"
+               value="{{label}}"
+               data-candidate="{{label}}">
+      </td>
+      <td class="description">
+        <textarea data-field="description" data-candidate="{{description}}">{{description}}</textarea>
+      </td>
+      {{#assertions}}
+        {{{html}}}
+      {{/assertions}}
+      <td class="finalise-cell">
+        <label class="finalise-control">
+          <input type="checkbox" class="finalise-check">
+          <span class="finalise-mark"></span>
+        </label>
+      </td>
+    </tr>
+    {{/rows}}
+  </tbody>
+</table>
+{{{candidate_provenance_html}}}

@@ -192,7 +192,18 @@ test_that("local HTML evidence links support blank and modal targets", {
 
   blank_links <- evidence_links(blank_html)
 
-  expect_identical(default_html, blank_html)
+  normalise_created_at <- function(html) {
+    sub(
+      'id="original-created-at" type="text" value="[^"]*"',
+      'id="original-created-at" type="text" value="TIMESTAMP"',
+      html
+    )
+  }
+
+  expect_identical(
+    normalise_created_at(default_html),
+    normalise_created_at(blank_html)
+  )
   expect_length(blank_links, 4L)
   expect_true(all(grepl('target="_blank"', blank_links, fixed = TRUE)))
   expect_true(all(grepl('rel="noopener"', blank_links, fixed = TRUE)))

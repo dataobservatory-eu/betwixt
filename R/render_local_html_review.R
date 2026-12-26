@@ -157,7 +157,7 @@ render_local_html_review <- function(
 
 
   # Generate the review table.
-  table_html <- review_context_html_v2(
+  table_html <- review_context_html(
     context,
     cols = cols,
     subheadings = subheadings,
@@ -255,7 +255,7 @@ render_local_html_review <- function(
   }
 
   # Assemble the standalone review document.
-  html <- assemble_review_html_v2(
+  html <- assemble_review_html(
     title = title,
     description = description,
     table_html = table_html,

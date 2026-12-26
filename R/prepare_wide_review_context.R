@@ -37,7 +37,7 @@
 #'   candidate provenance.
 #'
 #' @seealso `prepare_review_context()`, `prepare_assertion_context()`,
-#'   `review_context_html_v2()`, `render_manifest()`
+#'   `review_context_html()`, `render_manifest()`
 #'
 #' @keywords internal
 #' @noRd

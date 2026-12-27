@@ -1,9 +1,99 @@
-# Betwixt representation experiments
-# ==================================
+# Betwixt representation experiments: computational notebook
+# ==========================================================
+#
+# Research scope
+# --------------
+# This notebook investigates the semantics of knowledge represented in a
+# candidate dataset, before review-state transitions are introduced.
+# We distinguish three connected layers of the research programme:
+#
+# 1. Data structure semantics: how identifiable subjects, assertions,
+#    relationships, values, evidence and context are represented and exchanged.
+# 2. State transition semantics: how candidate, reviewed and subsequent states
+#    are related by identifiable review activities (reserved for later work).
+# 3. Subject matter competencies: what a reviewer or machine must understand
+#    to judge the claims, independently of the validity of their representation.
+#
+# Theoretical connections (Eviota/papers)
+# ---------------------------------------
+# Semantic Knowledge Production (2026-12-22): structural commitments,
+# descriptive knowledge, evidentiary relationships and human judgement.
+# Review Algebra (2026-12-12): assertion occurrences, review operations and
+# the preservation of their identities across representations and states.
+# Betwixt (2026-12-22): long, wide and multi-subject relational projections;
+# ontological degrees of freedom and structural profiles.
+# Betwixt Retold (2026-12-23): multimodal and cross-institutional heritage
+# description, including the distinction between carriers and subject matter.
+# Bounded Federation: exchange of identifiable knowledge across systems.
+# December 2026 reader: background on information packages and interoperability.
+#
+# Current hypotheses
+# ------------------
+# H1 Common structure: heterogeneous subject matter can be expressed using
+#    one column-role and relationship-projection mechanism (experiments 1-6).
+# H2 Structural freedom: a profile can describe several identifiable subjects
+#    and their relationships without prescribing their subject-matter ontology
+#    (experiments 1-6). Upstream/focal/downstream are relative to the review
+#    focus, not the direction of every predicate or a judgement of evidence.
+# H3 Granularity: the same mechanism accommodates component, segment, slice,
+#    cross-institutional, lexical and temporal relationships (experiments 1-6).
+# H4 Graph reconstruction: a profile determines the connecting assertions
+#    represented in a table (exact comparison for experiment 1; counts for
+#    the other fixtures are descriptive, not independent graph validation).
+# H5 Representation independence: reordering columns preserves the projected
+#    candidate occurrences, including R value types (experiment 7).
+#
+# H1-H3 are examined through contrasting fixtures, not proved by their
+# successful execution. H4-H5 have explicit, narrower acceptance tests.
+#
+# Planned operational hypotheses (not executed in this notebook)
+# -------------------------------------------------------------
+# H6 Semantic preservation: independently specify each fixture's expected
+#    subjects, predicate identities, typed/language-tagged values, occurrence
+#    identities, relationship endpoints, contextual fields and provenance.
+#    Verify projection and round-trip reconstruction against these expectations;
+#    distinguish missing values, repeated claims and distinct occurrences.
+#    This extends H4-H5 beyond one fixture and mere column permutation.
+#
+# H7 Information-package exchange: can a candidate review package function
+#    as a dissemination information package (DIP) for the sender and a
+#    submission information package (SIP) for the receiving archive?
+#    Specify the sender/receiver roles and an agreed OAIS application profile.
+#    Test package identity, content and representation information, applicable
+#    preservation description information, manifest completeness, reference
+#    resolution, fixity and receiver ingest requirements. A successful test
+#    establishes fitness for that profile, not universal OAIS conformity.
+#    Compare GSIM/DDI information objects and SDMX, WARC 1.1 and Frictionless
+#    exchange/container mechanisms without treating them as interchangeable.
+#
+# H8 Nanopublication exchange: serialise candidate claims and their provenance
+#    through a head, assertion, provenance and publication-information graph.
+#    Define whether the assertion graph describes a proposed claim or asserts
+#    it as accepted knowledge; candidate status must not silently become truth.
+#    Use the provenance table to associate assertion occurrences, sources,
+#    agents and activities; distinguish claim provenance from publication info.
+#    Check graph/reference consistency and independently parse the serialisation
+#    back against the expected semantic objects. No signature is required for
+#    this experimental profile. An OAIS package and a nanopublication need not
+#    have the same boundaries: the latter may be one object within the former.
+#
+# H9 Review-state semantics (later): test successive candidate/reviewed states,
+#    preservation of prior claims, reviewer activities and explicit decisions.
+#    Separate lifecycle events from dates occurring in subject-matter claims.
+#
+# H10 Subject matter competencies (later): identify domain-specific questions,
+#     compare human or machine judgements with independently assessed examples,
+#     and test disagreement. Structural validity cannot demonstrate competence.
+#
+# Execution: source this file from the Betwixt development environment.
+# Existing fixtures and their exploratory checks are retained from commit
+# cbb1377e746017c4008c2d0910af112b5a99966b.
 
 devtools::load_all()
 
 # Experimental column classification -------------------------------------
+# A structural profile establishes roles and endpoints; column names and
+# position alone do not determine the subject-matter meaning of an assertion.
 
 classify_betwixt_columns <- function(
     x,
@@ -135,6 +225,8 @@ classify_betwixt_columns <- function(
 
 
 # Experimental projection of connecting relationships ---------------------
+# Extract linking predicates and their subjects/objects without imposing
+# a fixed ontology of links.
 
 project_links <- function(x, column_roles) {
   links <- column_roles[
@@ -230,6 +322,8 @@ run_experiment <- function(
 #
 # A photograph depicts a farmhouse.
 # A detail of the photograph depicts a component of the farmhouse.
+# H1-H4: two parallel decompositions and depiction across their levels.
+# Distinguish the information carrier and its region from physical objects.
 
 farmhouse_extended <- tibble::tibble(
   row_id = 1L,
@@ -286,6 +380,8 @@ farmhouse_review <- run_experiment(
 #
 # A sound recording documents a performance of a folk song.
 # A temporal segment documents a performance of its first verse.
+# H1-H3: test whether the same relational mechanism applies to temporal
+# media segments and parts of a musical work, rather than image regions.
 
 song_extended <- tibble::tibble(
   row_id = 1L,
@@ -332,6 +428,8 @@ song_review <- run_experiment(
 # A dataset contains a slice.
 # The slice fixes certain dimensions and groups individual observations.
 # Each observation also identifies its dataset.
+# H1-H3: test statistical slicing and shared subjects across several rows;
+# distinguish a slice of a dataset from a part of a physical artefact.
 #
 # Source: W3C RDF Data Cube Vocabulary, Appendix C.
 #
@@ -384,6 +482,8 @@ cube_review <- run_experiment(
 # A museum preserves a former component of its roof.
 #
 # The book and roof fragment are hypothetical fixture entities.
+# H1-H3: independently managed archival, bibliographic and museum objects
+# can be related to a common focal subject without merging their identities.
 
 heritage_extended <- tibble::tibble(
   row_id = 1L,
@@ -430,6 +530,7 @@ heritage_review <- run_experiment(
 #
 # The lexemes are independently identifiable subjects.
 # Their associations do not imply exact semantic equivalence.
+# H1-H3: lexical designations can themselves be reviewable subjects.
 
 lexical_extended <- tibble::tibble(
   row_id = 1L,
@@ -486,6 +587,8 @@ lexical_review <- run_experiment(
 #
 # Chronological succession does not itself establish legal repeal,
 # amendment or supersession.
+# H1-H3: subject-matter temporal relations are distinct from the temporal
+# sequence of reviews (H9).
 
 temporal_extended <- tibble::tibble(
   row_id = 1L,
@@ -542,6 +645,7 @@ temporal_review <- run_experiment(
 
 
 # Verify individual experiments -------------------------------------------
+# H4: test an independently specified set of four connecting triples.
 
 expected_farmhouse_links <- tibble::tribble(
   ~subject,                   ~predicate,  ~value,
@@ -589,65 +693,10 @@ for (experiment_name in names(experiments)) {
 }
 
 
-# Summarise the experiments -----------------------------------------------
-
-summarise_experiment <- function(result, name) {
-  stopifnot(is.list(result))
-
-  roles <- result$column_roles
-
-  tibble::tibble(
-    experiment = name,
-    rows = nrow(result$data),
-    columns = ncol(result$data),
-    subjects = sum(roles$role == "subject"),
-    upstream_subjects = sum(
-      roles$role == "subject" &
-        roles$position == "upstream",
-      na.rm = TRUE
-    ),
-    focal_subjects = sum(
-      roles$role == "subject" &
-        roles$position == "focal",
-      na.rm = TRUE
-    ),
-    downstream_subjects = sum(
-      roles$role == "subject" &
-        roles$position == "downstream",
-      na.rm = TRUE
-    ),
-    connecting_fields = sum(
-      roles$role == "link_predicate"
-    ),
-    projected_relationships = nrow(result$relationships)
-  )
-}
-
-summary_rows <- vector(
-  mode = "list",
-  length = length(experiments)
-)
-
-for (i in seq_along(experiments)) {
-  summary_rows[[i]] <- summarise_experiment(
-    result = experiments[[i]],
-    name = names(experiments)[i]
-  )
-}
-
-experiment_summary <- dplyr::bind_rows(summary_rows)
-
-message("\n========================================")
-message("Comparative experiment summary")
-message("========================================\n")
-
-print(experiment_summary, n = Inf, width = Inf)
-
-message("\nAll representation experiments completed.")
-
-print(experiment_summary)
-
 # Experiment 7: Representation independence -------------------------------
+# H5: compare the candidate occurrences after reversing column order.
+# row_id and assertion_column act as local occurrence coordinates here.
+# This does not yet test persistent identity, reversibility or package exchange.
 
 project_assertions <- function(x, column_roles) {
   fields <- column_roles[
@@ -728,25 +777,60 @@ print(original, n = Inf, width = Inf)
 
 message("Representation independence verified.")
 
-# H5: Structural representation independence
-#
-# Theoretical foundations:
-# - Betwixt: relational projections as semantic coordinate systems.
-# - Review Algebra: independently identifiable assertion occurrences.
-# - Semantic Knowledge Production: separation of structural
-#   commitments from descriptive knowledge.
-#
-# Experiment:
-# Reorder the columns of a multi-wide representation and reconstruct
-# its candidate assertion occurrences using the same structural profile.
-#
-# Acceptance criterion:
-# The reconstructed subjects, predicates, typed values and occurrence
-# coordinates remain identical after normalising presentation order.
-#
-# Result:
-# Verified for the farmhouse fixture.
-#
-# Limitation:
-# This does not yet establish persistent assertion identity,
-# reversible projection or lossless information-package exchange.
+
+# Summarise the experiments -----------------------------------------------
+
+summarise_experiment <- function(result, name) {
+  stopifnot(is.list(result))
+
+  roles <- result$column_roles
+
+  tibble::tibble(
+    experiment = name,
+    rows = nrow(result$data),
+    columns = ncol(result$data),
+    subjects = sum(roles$role == "subject"),
+    upstream_subjects = sum(
+      roles$role == "subject" &
+        roles$position == "upstream",
+      na.rm = TRUE
+    ),
+    focal_subjects = sum(
+      roles$role == "subject" &
+        roles$position == "focal",
+      na.rm = TRUE
+    ),
+    downstream_subjects = sum(
+      roles$role == "subject" &
+        roles$position == "downstream",
+      na.rm = TRUE
+    ),
+    connecting_fields = sum(
+      roles$role == "link_predicate"
+    ),
+    projected_relationships = nrow(result$relationships)
+  )
+}
+
+summary_rows <- vector(
+  mode = "list",
+  length = length(experiments)
+)
+
+for (i in seq_along(experiments)) {
+  summary_rows[[i]] <- summarise_experiment(
+    result = experiments[[i]],
+    name = names(experiments)[i]
+  )
+}
+
+experiment_summary <- dplyr::bind_rows(summary_rows)
+
+message("\n========================================")
+message("Comparative experiment summary")
+message("========================================\n")
+
+print(experiment_summary, n = Inf, width = Inf)
+
+message("\nAll representation experiments completed.")
+

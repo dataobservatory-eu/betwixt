@@ -1,6 +1,39 @@
 # Betwixt representation experiments: computational notebook
 # ==========================================================
 #
+# Human-centric meta-competencies
+# ------------------------------
+# Open, decentralised human-agent knowledge production must support:
+# - printability: stable, human-readable manifestation;
+# - recordability, referentiality and attributability: identifiable claims,
+#   occurrences, sources, contributions and agents;
+# - reviewability, contestability, testability and conformability: independent
+#   scrutiny, peer review, unit tests and agreed acceptance criteria;
+# - auditability, preservability and exchangeability: accountable records,
+#   archiving and open protocols independent of the originating software.
+#
+# Epistemic validity (justified true belief), governance validity (justified
+# true control) and economic recognition are distinct. Document background
+# and foreground knowledge to enable assessment of novelty, responsibility
+# and intellectual capital accumulation; documentation alone establishes
+# neither legal protection nor economic value.
+#
+
+# Normalise for semantic integrity and preservation; project for human
+# comprehension and review.
+#
+# The Data Cube vocabulary provides an especially valuable precedent.
+# Its data structure description and statistical content are distinguishable
+# information objects, but the interpretation of the content depends on their
+# association. Separability of representation does not imply independence of
+# meaning.
+#
+# Betwixt could build on this principle while generalising beyond statistical
+# observations to heterogeneous semantic assertions.
+# Much like Tidy Data, its eventual contribution could be a relatively small
+# set of intelligible conventions grounded in considerably deeper theory.
+
+
 # Research scope
 # --------------
 # This notebook investigates the semantics of knowledge represented in a
@@ -84,6 +117,18 @@
 # H10 Subject matter competencies (later): identify domain-specific questions,
 #     compare human or machine judgements with independently assessed examples,
 #     and test disagreement. Structural validity cannot demonstrate competence.
+#
+# Additional current hypotheses (experiments 8-9)
+# -----------------------------------------------
+# H11 Occurrence accountability: repeated semantic statements can be
+#     consolidated logically without losing their distinct source coordinates.
+#     Test the statistical slice against its independently specified counts
+#     and repeated dataset-to-slice edge. Local coordinates are not yet PIDs.
+# H12 Independent structural manifestation: a column profile is a separate,
+#     human-readable, machine-reusable representation of structural knowledge.
+#     Export and reimport it as CSV, then compare the profile and all projected
+#     candidate occurrences for every fixture. Human printability is supported
+#     by the text manifestation; comprehension and archival fitness are untested.
 #
 # Execution: source this file from the Betwixt development environment.
 # Existing fixtures and their exploratory checks are retained from commit
@@ -776,6 +821,153 @@ stopifnot(
 print(original, n = Inf, width = Inf)
 
 message("Representation independence verified.")
+
+
+# Experiment 8: Occurrences and distinct statements -----------------------
+# H11: recordability, referentiality and auditability.
+# The same dataset-to-slice edge occurs in four source rows. Its logical
+# consolidation must not remove the four locally identifiable occurrences.
+# Distinct source positions are not proof of distinct evidence or authorship.
+
+message("\nExperiment 8: Occurrences and distinct statements")
+
+cube_occurrences <- project_assertions(
+  cube_review$data,
+  cube_review$column_roles
+)
+
+link_fields <- cube_review$column_roles$column[
+  cube_review$column_roles$role == "link_predicate"
+]
+
+cube_links <- cube_occurrences |>
+  dplyr::filter(assertion_column %in% link_fields) |>
+  dplyr::mutate(
+    value = vapply(value, as.character, character(1))
+  )
+
+# Preserve occurrence coordinates in the grouped statement representation.
+cube_statements <- cube_links |>
+  dplyr::group_by(subject, predicate, value) |>
+  dplyr::summarise(
+    occurrences = dplyr::n(),
+    coordinates = list(
+      tibble::tibble(
+        row_id = row_id,
+        assertion_column = assertion_column
+      )
+    ),
+    .groups = "drop"
+  )
+
+repeated_edge <- cube_statements |>
+  dplyr::filter(
+    subject == "eg:dataset-le3",
+    predicate == "qb:slice",
+    value == "eg:slice1"
+  )
+
+stopifnot(
+  nrow(cube_links) == 12L,
+  nrow(cube_statements) == 9L,
+  sum(cube_statements$occurrences) == 12L,
+  nrow(repeated_edge) == 1L,
+  repeated_edge$occurrences == 4L,
+  identical(sort(repeated_edge$coordinates[[1L]]$row_id), 1:4),
+  all(repeated_edge$coordinates[[1L]]$assertion_column == "dataset_predicate")
+)
+
+# Expand the grouped statements and verify recovery of all source positions.
+recovered_links <- dplyr::bind_rows(
+  lapply(seq_len(nrow(cube_statements)), function(i) {
+    coordinates <- cube_statements$coordinates[[i]]
+    tibble::tibble(
+      row_id = coordinates$row_id,
+      assertion_column = coordinates$assertion_column,
+      subject = cube_statements$subject[i],
+      predicate = cube_statements$predicate[i],
+      value = cube_statements$value[i]
+    )
+  })
+)
+
+stopifnot(
+  identical(
+    normalise_order(cube_links),
+    normalise_order(recovered_links)
+  )
+)
+
+print(cube_statements, n = Inf, width = Inf)
+print(repeated_edge$coordinates[[1L]])
+message("Occurrence accountability verified for the statistical slice.")
+
+
+# Experiment 9: Independent manifestation of the structural profile -------
+# H12: printability, reviewability and exchangeability.
+# The profile is not the candidate dataset. It explicitly describes the
+# roles, predicate mappings, subject associations and link endpoints.
+# Test whether it can be exchanged as readable text without the original
+# classification function, and still drive the same assertion projection.
+
+message("\nExperiment 9: Independent structural manifestation")
+
+manifest_profile <- function(profile) {
+  path <- tempfile(fileext = ".csv")
+  on.exit(unlink(path), add = TRUE)
+
+  # An explicit missing-value marker avoids confusing missing and empty cells.
+  # Reject a collision rather than silently changing the meaning of a field.
+  missing_marker <- "__BETWIXT_MISSING__"
+  stopifnot(
+    !any(unlist(profile, use.names = FALSE) == missing_marker, na.rm = TRUE)
+  )
+
+  utils::write.csv(
+    profile,
+    file = path,
+    row.names = FALSE,
+    na = missing_marker,
+    fileEncoding = "UTF-8"
+  )
+
+  list(
+    text = readLines(path, encoding = "UTF-8"),
+    profile = utils::read.csv(
+      path,
+      colClasses = "character",
+      na.strings = missing_marker,
+      check.names = FALSE,
+      fileEncoding = "UTF-8",
+      stringsAsFactors = FALSE
+    )
+  )
+}
+
+profile_manifestations <- lapply(experiments, function(result) {
+  manifested <- manifest_profile(result$column_roles)
+
+  stopifnot(
+    identical(result$column_roles, manifested$profile),
+    identical(
+      normalise_order(
+        project_assertions(result$data, result$column_roles)
+      ),
+      normalise_order(
+        project_assertions(result$data, manifested$profile)
+      )
+    )
+  )
+
+  manifested
+})
+
+message("Farmhouse structural profile (independent CSV manifestation):")
+cat(paste(profile_manifestations$farmhouse$text, collapse = "\n"), "\n")
+message(
+  "Structural manifestation verified for ",
+  length(profile_manifestations), " fixtures."
+)
 
 
 # Summarise the experiments -----------------------------------------------

@@ -33,6 +33,24 @@
 # Much like Tidy Data, its eventual contribution could be a relatively small
 # set of intelligible conventions grounded in considerably deeper theory.
 
+# Project selectively for computation; return computational results as
+# reviewable, attributable candidate knowledge.
+
+# Research methodology
+# --------------------
+# A Lakatos-inspired research programme, informed by eXtreme Design
+# and competency-question-based methodologies.
+#
+# Interactive hypothesis testing connects theoretical commitments,
+# expected competencies, computational experiments and counterexamples.
+# Results corroborate, challenge or defer hypotheses while refining
+# both the implementation and our understanding of the competencies
+# that the system should support.
+#
+# The notebook documents the evolution of the research programme,
+# providing reproducible evidence for software development,
+# scientific publication and the assessment of methodological
+# and technological innovation.
 
 # Research scope
 # --------------
@@ -129,6 +147,24 @@
 #     Export and reimport it as CSV, then compare the profile and all projected
 #     candidate occurrences for every fixture. Human printability is supported
 #     by the text manifestation; comprehension and archival fitness are untested.
+#
+# Relational and computational extensions (experiments 10-12)
+# ----------------------------------------------------------
+# H13 Lossless relational decomposition: separate a review projection into
+#     entities, subject slots, distinct candidate statements, occurrences,
+#     structural descriptions and ancillary cells; reconstruct all six
+#     original typed tables, including missing values, ranges and context.
+#     Reject a missing occurrence. No claim of general 3NF is made.
+# H14 Functional dependencies: an explicit, scoped structural profile can
+#     detect conflicting fixed dimensions and single-valued measurements
+#     without overwriting competing claims or outlawing multi-valued relations.
+#     Test valid repetitions, contradictory values and incomplete information.
+# H15 Purpose-specific computational projection (weak form): encode selected
+#     binary relations as labelled adjacency matrices and compose them to
+#     propose a withheld link, with a score and traceable input occurrences.
+#     This is a declared, defeasible rule, not learned link prediction.
+#     Strong form (deferred): learn or estimate predictions using separate
+#     training and evaluation data and independently assess their usefulness.
 #
 # Execution: source this file from the Betwixt development environment.
 # Existing fixtures and their exploratory checks are retained from commit
@@ -970,6 +1006,491 @@ message(
 )
 
 
+# Experiment 10: Lossless relational decomposition ------------------------
+# H13: preserve content independently of its human-oriented projection.
+# This is a finite-fixture reconstruction test, not a proof of 3NF or of a
+# universal relational normal form. Typed missing cells are candidate slots,
+# not asserted facts. Temporary integer keys are package-local, not PIDs.
+
+message("\nExperiment 10: Lossless relational decomposition")
+
+decompose_candidate <- function(x, profile) {
+  stopifnot(
+    identical(names(x), profile$column),
+    !anyNA(x$row_id),
+    !anyDuplicated(x$row_id),
+    all(vapply(x, is.atomic, logical(1)))
+  )
+
+  cells <- function(columns) {
+    dplyr::bind_rows(lapply(columns, function(column) {
+      values <- as.list(x[[column]])
+
+      tibble::tibble(
+        row_id = x$row_id,
+        column = column,
+        value = values
+      )
+    }))
+  }
+
+  subjects <- cells(profile$column[profile$role == "subject"])
+  entity_values <- vapply(subjects$value, as.character, character(1))
+  stopifnot(!anyNA(entity_values), all(nzchar(entity_values)))
+  entities <- tibble::tibble(
+    entity_id = seq_along(unique(entity_values)),
+    identifier = unique(entity_values)
+  )
+
+  subject_slots <- tibble::tibble(
+    row_id = subjects$row_id,
+    column = subjects$column,
+    entity_id = match(entity_values, entities$identifier)
+  )
+
+  assertions <- project_assertions(x, profile)
+  kinds <- ifelse(
+    profile$role[match(assertions$assertion_column, profile$column)] ==
+      "link_predicate",
+    "reference", "literal"
+  )
+
+  # Keep the object kind and R value type in statement equality. A reference
+  # and an equal-looking literal must not be collapsed into one statement.
+  # Use an explicit equality comparison for these small experimental fixtures.
+  unique_indices <- integer()
+  statement_ids <- integer(nrow(assertions))
+  for (i in seq_len(nrow(assertions))) {
+    matches <- vapply(unique_indices, function(j) {
+      identical(assertions$subject[i], assertions$subject[j]) &&
+        identical(assertions$predicate[i], assertions$predicate[j]) &&
+        identical(kinds[i], kinds[j]) &&
+        identical(assertions$value[[i]], assertions$value[[j]])
+    }, logical(1))
+
+    if (!any(matches)) {
+      unique_indices <- c(unique_indices, i)
+      statement_ids[i] <- length(unique_indices)
+    } else {
+      statement_ids[i] <- which(matches)[1L]
+    }
+  }
+
+  statements <- tibble::tibble(
+    statement_id = seq_along(unique_indices),
+    subject_id = match(assertions$subject[unique_indices], entities$identifier),
+    predicate = assertions$predicate[unique_indices],
+    object_kind = kinds[unique_indices],
+    value = assertions$value[unique_indices]
+  )
+
+  occurrences <- tibble::tibble(
+    row_id = assertions$row_id,
+    column = assertions$assertion_column,
+    statement_id = statement_ids
+  )
+
+  ancillary_columns <- profile$column[
+    !profile$role %in% c("subject", "assertion", "link_predicate") &
+      profile$column != "row_id"
+  ]
+
+  list(
+    # Prototypes preserve column types and order but contain no observations.
+    schema = lapply(x, function(v) v[0L]),
+    row_order = x$row_id,
+    profile = profile,
+    entities = entities,
+    subject_slots = subject_slots,
+    statements = statements,
+    occurrences = occurrences,
+    ancillary = if (length(ancillary_columns)) {
+      cells(ancillary_columns)
+    } else {
+      tibble::tibble(
+        row_id = x$row_id[0L], column = character(), value = list()
+      )
+    }
+  )
+}
+
+recompose_candidate <- function(parts) {
+  profile <- parts$profile
+  keys <- parts$row_order
+  columns <- names(parts$schema)
+  stopifnot(
+    identical(profile$column, columns),
+    !anyNA(keys), !anyDuplicated(keys),
+    !anyNA(parts$entities$entity_id),
+    !anyDuplicated(parts$entities$entity_id),
+    !anyDuplicated(parts$entities$identifier),
+    !anyNA(parts$statements$statement_id),
+    !anyDuplicated(parts$statements$statement_id)
+  )
+
+  out <- tibble::as_tibble(lapply(parts$schema, function(proto) {
+    proto[rep(NA_integer_, length(keys))]
+  }))
+  filled <- matrix(FALSE, nrow = length(keys), ncol = length(columns))
+
+  # A cell is recoverable exactly once, including a typed NA. Missing cells
+  # cannot be mistaken for recovered cells with a missing candidate value.
+  put_cell <- function(row_id, column, value) {
+    i <- match(row_id, keys)
+    j <- match(column, columns)
+    stopifnot(
+      !is.na(i), !is.na(j), !filled[i, j],
+      length(value) == 1L,
+      identical(value[0L], parts$schema[[column]])
+    )
+    out[[column]][i] <<- value
+    filled[i, j] <<- TRUE
+  }
+
+  entity <- function(id) {
+    i <- match(id, parts$entities$entity_id)
+    stopifnot(!is.na(i))
+    parts$entities$identifier[i]
+  }
+
+  for (i in seq_along(keys)) {
+    put_cell(keys[i], "row_id", keys[i])
+  }
+
+  for (i in seq_len(nrow(parts$subject_slots))) {
+    slot <- parts$subject_slots[i, ]
+    stopifnot(
+      identical(profile$role[match(slot$column, columns)], "subject")
+    )
+    put_cell(slot$row_id, slot$column, entity(slot$entity_id))
+  }
+
+  for (i in seq_len(nrow(parts$occurrences))) {
+    occurrence <- parts$occurrences[i, ]
+    field <- profile[match(occurrence$column, columns), ]
+    j <- match(occurrence$statement_id, parts$statements$statement_id)
+    k <- match(occurrence$row_id, keys)
+    stopifnot(
+      !is.na(j), !is.na(k),
+      field$role %in% c("assertion", "link_predicate")
+    )
+    statement <- parts$statements[j, ]
+
+    subject_index <- match(field$subject_column, columns)
+    stopifnot(
+      filled[k, subject_index],
+      identical(out[[field$subject_column]][k], entity(statement$subject_id))
+    )
+
+    if (field$role == "link_predicate") {
+      object_index <- match(field$object_column, columns)
+      stopifnot(
+        identical(statement$object_kind, "reference"),
+        filled[k, object_index],
+        identical(out[[field$object_column]][k], statement$value[[1L]])
+      )
+      put_cell(occurrence$row_id, occurrence$column, statement$predicate)
+    } else {
+      stopifnot(
+        identical(statement$object_kind, "literal"),
+        identical(statement$predicate, field$predicate)
+      )
+      put_cell(occurrence$row_id, occurrence$column, statement$value[[1L]])
+    }
+  }
+
+  for (i in seq_len(nrow(parts$ancillary))) {
+    cell <- parts$ancillary[i, ]
+    stopifnot(
+      !profile$role[match(cell$column, columns)] %in%
+        c("subject", "assertion", "link_predicate")
+    )
+    put_cell(cell$row_id, cell$column, cell$value[[1L]])
+  }
+
+  stopifnot(all(filled))
+  out
+}
+
+relational_parts <- lapply(experiments, function(result) {
+  parts <- decompose_candidate(result$data, result$column_roles)
+  stopifnot(identical(result$data, recompose_candidate(parts)))
+  parts
+})
+
+# Negative control: removing one occurrence must make reconstruction fail.
+# The intact typed NA for door_material cannot conceal that omission.
+incomplete_parts <- relational_parts$farmhouse
+incomplete_parts$occurrences <- incomplete_parts$occurrences[
+  incomplete_parts$occurrences$column != "door_material", ,
+  drop = FALSE
+]
+incomplete_rejected <- tryCatch(
+  { recompose_candidate(incomplete_parts); FALSE },
+  error = function(e) TRUE
+)
+stopifnot(incomplete_rejected)
+
+relational_summary <- dplyr::bind_rows(lapply(names(relational_parts), function(id) {
+  p <- relational_parts[[id]]
+  tibble::tibble(
+    experiment = id,
+    entities = nrow(p$entities),
+    subject_slots = nrow(p$subject_slots),
+    distinct_candidate_statements = nrow(p$statements),
+    occurrences = nrow(p$occurrences),
+    ancillary_cells = nrow(p$ancillary)
+  )
+}))
+
+print(relational_summary, n = Inf, width = Inf)
+message("All six fixture tables reconstructed exactly; missing occurrence rejected.")
+
+
+# Experiment 11: Functional dependencies and semantic integrity -----------
+# H14: constraints are commitments of a particular structural model, not
+# global restrictions on predicates. Here both determinants are scoped to
+# the dataset's candidate table. The DSD fixes sex and period for this slice.
+# The observation-measure dependency is an explicit single-value assumption
+# for this fixture, not a universal rule for competing statistical claims.
+
+message("\nExperiment 11: Functional dependencies and semantic integrity")
+
+cube_dependencies <- list(
+  slice_sex = list(key = c("dataset", "subject"), dependent = "sex"),
+  slice_period = list(key = c("dataset", "subject"), dependent = "period"),
+  observation_area = list(key = c("dataset", "observation"), dependent = "area"),
+  observation_measure = list(
+    key = c("dataset", "observation"), dependent = "life_expectancy"
+  )
+)
+
+check_dependency <- function(x, key, dependent) {
+  stopifnot(
+    all(c(key, dependent, "row_id") %in% names(x)),
+    !anyNA(x[key])
+  )
+
+  x |>
+    dplyr::group_by(dplyr::across(dplyr::all_of(key))) |>
+    dplyr::summarise(
+      coordinates = list(row_id),
+      observed_values = list(unique(.data[[dependent]])),
+      known_distinct = dplyr::n_distinct(.data[[dependent]], na.rm = TRUE),
+      missing_count = sum(is.na(.data[[dependent]])),
+      .groups = "drop"
+    ) |>
+    dplyr::mutate(
+      status = dplyr::case_when(
+        known_distinct > 1L ~ "conflict",
+        missing_count > 0L ~ "incomplete",
+        TRUE ~ "consistent"
+      )
+    )
+}
+
+check_cube <- function(x) {
+  lapply(cube_dependencies, function(rule) {
+    check_dependency(x, rule$key, rule$dependent)
+  })
+}
+
+all_consistent <- function(reports) {
+  all(vapply(reports, function(x) all(x$status == "consistent"), logical(1)))
+}
+
+cube_baseline <- check_cube(cube_extended)
+stopifnot(all_consistent(cube_baseline))
+
+# Valid repetition: another occurrence of the first observation with the
+# same values is not an FD violation.
+repeated_cube <- dplyr::bind_rows(cube_extended, cube_extended[1L, ])
+repeated_cube$row_id[nrow(repeated_cube)] <- max(cube_extended$row_id) + 1L
+stopifnot(all_consistent(check_cube(repeated_cube)))
+
+# Counterexample 1: the same slice cannot have two fixed sex values.
+conflicting_slice <- cube_extended
+conflicting_slice$sex[2L] <- "Female"
+slice_report <- check_cube(conflicting_slice)
+stopifnot(
+  sum(slice_report$slice_sex$status == "conflict") == 1L,
+  all(slice_report$slice_period$status == "consistent"),
+  length(slice_report$slice_sex$coordinates[[1L]]) == nrow(cube_extended)
+)
+
+# Counterexample 2: one observation now has competing candidate measurements.
+conflicting_measure <- repeated_cube
+conflicting_measure$life_expectancy[nrow(conflicting_measure)] <-
+  conflicting_measure$life_expectancy[1L] + 1
+measure_report <- check_cube(conflicting_measure)
+stopifnot(
+  sum(measure_report$observation_measure$status == "conflict") == 1L,
+  all(measure_report$slice_sex$status == "consistent")
+)
+
+# Incomplete knowledge is not a contradictory value.
+incomplete_cube <- cube_extended
+incomplete_cube$sex[2L] <- NA_character_
+incomplete_report <- check_cube(incomplete_cube)
+stopifnot(
+  identical(incomplete_report$slice_sex$status, "incomplete"),
+  !any(incomplete_report$slice_sex$status == "conflict")
+)
+
+# A valid multivalued relationship must not be forced into the generic
+# subject + predicate -> value dependency. The lexical example has two
+# different candidate designations; neither overwrites the other.
+designations <- lexical_review$relationships |>
+  dplyr::filter(predicate == "has_candidate_designation")
+stopifnot(
+  nrow(designations) == 2L,
+  dplyr::n_distinct(designations$subject) == 1L,
+  dplyr::n_distinct(designations$value) == 2L
+)
+
+message("Conflicting slice dimensions:")
+print(slice_report$slice_sex, n = Inf, width = Inf)
+message("Competing observation measurements:")
+print(
+  dplyr::filter(measure_report$observation_measure, status == "conflict"),
+  n = Inf, width = Inf
+)
+message("Incomplete dimension:")
+print(incomplete_report$slice_sex, n = Inf, width = Inf)
+message("Scoped dependencies verified; valid repetitions and multivalued links retained.")
+
+
+# Experiment 12: Purpose-specific numerical projection --------------------
+# H15 (weak): selective encoding, like dummy variables, serves an operation
+# rather than replacing semantic knowledge. For two parallel decompositions,
+# define a binary adjacency matrix D for depiction/performance and H for
+# carrier containment. t(D) %*% H %*% D counts supporting carrier paths.
+# This is a hand-specified heuristic, not logical entailment or a fitted
+# model. A zero score means no support by this rule, not a false assertion.
+# Withhold the target link; only its independently specified identity is
+# used to assess the output, not to construct the input matrices.
+
+message("\nExperiment 12: Purpose-specific numerical projection")
+
+numerical_candidates <- function(result, case_id, mapping, omit_support = FALSE) {
+  profile <- result$column_roles
+  links <- project_assertions(result$data, profile) |>
+    dplyr::filter(
+      assertion_column %in% profile$column[profile$role == "link_predicate"]
+    ) |>
+    dplyr::mutate(value = vapply(value, as.character, character(1)))
+
+  # Exclude every occurrence of the target predicate from the numerical input.
+  # The output predicate is a rule parameter, not inferred from the holdout.
+  input <- links[links$predicate %in% c(mapping$D, mapping$H), ]
+  if (omit_support) {
+    input <- input[input$predicate != mapping$H, ]
+  }
+  stopifnot(!any(input$predicate == mapping$target))
+
+  nodes <- sort(unique(c(input$subject, input$value)))
+  adjacency <- function(predicate) {
+    m <- matrix(0, length(nodes), length(nodes), dimnames = list(nodes, nodes))
+    edges <- input[input$predicate == predicate, ]
+    if (nrow(edges)) {
+      m[cbind(match(edges$subject, nodes), match(edges$value, nodes))] <- 1
+    }
+    m
+  }
+
+  D <- adjacency(mapping$D)
+  H <- adjacency(mapping$H)
+  scores <- t(D) %*% H %*% D
+  positive <- which(scores > 0, arr.ind = TRUE)
+
+  candidates <- tibble::tibble(
+    candidate_id = if (nrow(positive)) {
+      paste0(case_id, ":", seq_len(nrow(positive)))
+    } else character(),
+    subject = nodes[positive[, 1L]],
+    predicate = rep(mapping$target, nrow(positive)),
+    value = nodes[positive[, 2L]],
+    score = as.numeric(scores[positive]),
+    status = rep("candidate", nrow(positive))
+  )
+
+  # Trace each positive candidate back to the three supporting input edges.
+  # Keep every matching occurrence even when the binary matrix collapses it.
+  provenance <- dplyr::bind_rows(lapply(seq_len(nrow(candidates)), function(i) {
+    candidate <- candidates[i, ]
+    carrier_paths <- which(
+      H > 0 & outer(D[, candidate$subject], D[, candidate$value]) > 0,
+      arr.ind = TRUE
+    )
+
+    dplyr::bind_rows(lapply(seq_len(nrow(carrier_paths)), function(j) {
+      a <- nodes[carrier_paths[j, 1L]]
+      b <- nodes[carrier_paths[j, 2L]]
+      support <- input[
+        (input$subject == a & input$predicate == mapping$D &
+           input$value == candidate$subject) |
+          (input$subject == a & input$predicate == mapping$H &
+             input$value == b) |
+          (input$subject == b & input$predicate == mapping$D &
+             input$value == candidate$value), ]
+      tibble::add_column(
+        support,
+        candidate_id = candidate$candidate_id,
+        source_fixture = case_id,
+        path_id = j,
+        rule = "t(D) %*% H %*% D",
+        .before = 1L
+      )
+    }))
+  }))
+
+  list(candidates = candidates, provenance = provenance, scores = scores)
+}
+
+farmhouse_mapping <- list(D = "depicts", H = "has_detail", target = "has_part")
+song_mapping <- list(
+  D = "records_performance_of", H = "has_segment", target = "has_part"
+)
+
+farmhouse_prediction <- numerical_candidates(
+  farmhouse_review, "farmhouse", farmhouse_mapping
+)
+song_prediction <- numerical_candidates(song_review, "song", song_mapping)
+
+# Compare to an independently specified withheld edge for each fixture.
+stopifnot(
+  nrow(farmhouse_prediction$candidates) == 1L,
+  identical(farmhouse_prediction$candidates$subject, "fuds:Q7328"),
+  identical(farmhouse_prediction$candidates$value, "urn:delini:house:door"),
+  nrow(song_prediction$candidates) == 1L,
+  identical(song_prediction$candidates$subject, "urn:tilipi:song"),
+  identical(song_prediction$candidates$value, "urn:tilipi:verse:1"),
+  all(farmhouse_prediction$candidates$score == 1),
+  all(song_prediction$candidates$score == 1),
+  nrow(farmhouse_prediction$provenance) == 3L,
+  nrow(song_prediction$provenance) == 3L,
+  !any(farmhouse_prediction$provenance$predicate == "has_part"),
+  !any(song_prediction$provenance$predicate == "has_part")
+)
+
+# Negative control: without the carrier-containment edge the rule has no
+# support for any candidate. No claim is made about real-world falsity.
+unsupported_prediction <- numerical_candidates(
+  farmhouse_review, "farmhouse", farmhouse_mapping, omit_support = TRUE
+)
+stopifnot(nrow(unsupported_prediction$candidates) == 0L)
+
+predicted_candidates <- dplyr::bind_rows(
+  farmhouse_prediction$candidates, song_prediction$candidates
+)
+prediction_provenance <- dplyr::bind_rows(
+  farmhouse_prediction$provenance, song_prediction$provenance
+)
+print(predicted_candidates, n = Inf, width = Inf)
+print(prediction_provenance, n = Inf, width = Inf)
+message("Withheld links recovered by declared numerical rule; negative control passed.")
+
+
 # Summarise the experiments -----------------------------------------------
 
 summarise_experiment <- function(result, name) {
@@ -1025,4 +1546,5 @@ message("========================================\n")
 print(experiment_summary, n = Inf, width = Inf)
 
 message("\nAll representation experiments completed.")
+
 

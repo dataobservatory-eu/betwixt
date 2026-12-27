@@ -3,63 +3,12 @@
 
 devtools::load_all()
 
-# Minimal candidate dataset ------------------------------------------------
-
-# Experiment: parallel mereological extension -----------------------------
-
-entities <- tibble::tribble(
-  ~subject, ~label, ~instance_of,
-  "urn:delini:photo:P7101565", "Farmhouse photograph", "photograph",
-  "urn:delini:detail:door", "Photographic door detail", "image region",
-  "fuds:Q7328", "Dēliņi farmhouse", "farmhouse",
-  "urn:delini:house:door", "Farmhouse door", "door"
-)
-
-relationships <- tibble::tribble(
-  ~subject, ~predicate, ~value,
-  "urn:delini:photo:P7101565", "depicts", "fuds:Q7328",
-  "urn:delini:photo:P7101565", "has_detail", "urn:delini:detail:door",
-  "fuds:Q7328", "has_part", "urn:delini:house:door",
-  "urn:delini:detail:door", "depicts", "urn:delini:house:door"
-)
-
-song_entities <- tibble::tribble(
-  ~subject, ~label, ~instance_of,
-  "urn:tilipi:recording", "Tilipi, talipa recording", "sound recording",
-  "urn:tilipi:segment:1", "First verse audio segment", "audio segment",
-  "urn:tilipi:song", "Tilipi, talipa", "folk song",
-  "urn:tilipi:verse:1", "First verse", "verse"
-)
-
-song_relationships <- tibble::tribble(
-  ~subject, ~predicate, ~value,
-  "urn:tilipi:recording", "records_performance_of", "urn:tilipi:song",
-  "urn:tilipi:recording", "has_segment", "urn:tilipi:segment:1",
-  "urn:tilipi:song", "has_part", "urn:tilipi:verse:1",
-  "urn:tilipi:segment:1", "records_performance_of", "urn:tilipi:verse:1"
-)
-
-candidate_extended <- tibble::tibble(
-  row_id = 1L,
-  input_subject = entities$subject[1],
-  input_label = entities$label[1],
-  input_predicate = "depicts",
-  subject = entities$subject[3],
-  label = entities$label[3],
-  instance_of = entities$instance_of[3],
-  instance_of_range = "farmhouse | barn | residential building",
-  context_collection = "Dēliņi"
-)
-
-classify_betwixt_columns(
-  candidate_extended,
-  subject_columns = c("input_subject", "subject")
-)
+# Experimental column classification -------------------------------------
 
 classify_betwixt_columns <- function(
     x,
-    subject_columns = "subject",
-    positions = NULL
+    subject_positions,
+    fields
 ) {
   columns <- names(x)
 
@@ -67,7 +16,6 @@ classify_betwixt_columns <- function(
 
   role[grepl("^input_", columns)] <- "input"
   role[grepl("^context_", columns)] <- "context"
-  role[columns %in% subject_columns] <- "subject"
 
   role[columns %in% c(
     "project_id", "table_id", "table_state",
@@ -80,13 +28,26 @@ classify_betwixt_columns <- function(
     "review_status", "review_decision"
   )] <- "review"
 
+  role[columns %in% names(subject_positions)] <- "subject"
+
+  # Explicitly described assertion and relationship fields.
+
+  field_index <- match(columns, fields$column)
+  mapped <- !is.na(field_index)
+
+  role[mapped] <- ifelse(
+    is.na(fields$object_column[field_index[mapped]]),
+    "assertion",
+    "link_predicate"
+  )
+
+  # Identify metadata and qualifications.
+
   metadata <- grepl("_(range|definition)$", columns)
   qualification <- grepl("_qualification$", columns)
 
   role[metadata] <- "metadata"
   role[qualification] <- "review"
-
-  # Identify fields described by metadata and qualifications.
 
   base <- sub(
     "_(range|definition|qualification)$",
@@ -100,175 +61,188 @@ classify_betwixt_columns <- function(
     NA_character_
   )
 
-  # Determine structural position.
+  # Associate each field with its subject.
 
-  position <- rep("focal", length(columns))
-  position[grepl("^input_", base)] <- "upstream"
+  subject_column <- fields$subject_column[
+    match(base, fields$column)
+  ]
 
-  position[
-    role %in% c("coordinate", "context", "review") &
-      !qualification
-  ] <- NA_character_
+  is_subject <- columns %in% names(subject_positions)
 
-  # Explicitly associate fields with other structural positions.
+  subject_column[is_subject] <- columns[is_subject]
 
-  mapped <- match(base, names(positions))
-  position[!is.na(mapped)] <- unname(
-    positions[mapped[!is.na(mapped)]]
-  )
+  # Structural position follows subject association.
+
+  position <- unname(subject_positions[subject_column])
+
+  # Connecting predicates specify a destination subject.
+
+  object_column <- fields$object_column[field_index]
+
+  # Ordinary assertions have a fixed semantic predicate.
+
+  predicate <- fields$predicate[field_index]
 
   data.frame(
     column = columns,
     role = role,
     position = position,
     describes = describes,
+    subject_column = subject_column,
+    object_column = object_column,
+    predicate = predicate,
     stringsAsFactors = FALSE
   )
 }
 
 
-classify_betwixt_columns(candidate_extended)
+# Experimental projection of connecting relationships ---------------------
 
-farmhouse_extended <- candidate_extended
+project_links <- function(x, column_roles) {
+  links <- column_roles[
+    column_roles$role == "link_predicate",
+  ]
 
-# Upstream extension: photographic detail
+  dplyr::bind_rows(
+    lapply(seq_len(nrow(x)), function(i) {
+      dplyr::bind_rows(
+        lapply(seq_len(nrow(links)), function(j) {
+          field <- links[j, ]
 
-farmhouse_extended$input_detail_predicate <- "has_detail"
-farmhouse_extended$photo_detail <- entities$subject[2]
-farmhouse_extended$photo_detail_label <- entities$label[2]
-farmhouse_extended$photo_detail_predicate <- "depicts"
-
-# Downstream extension: building component
-
-farmhouse_extended$door_predicate <- "has_part"
-farmhouse_extended$door <- entities$subject[4]
-farmhouse_extended$door_label <- entities$label[4]
-farmhouse_extended$door_material <- NA_character_
-farmhouse_extended$door_material_range <-
-  "wood | metal | <unknown> | <other>"
-
-classify_betwixt_columns(
-  farmhouse_extended,
-  subject_columns = c("subject", "door"),
-  positions = c(
-    door = "downstream",
-    door_material = "downstream"
+          tibble::tibble(
+            row_id = x$row_id[i],
+            subject = x[[field$subject_column]][i],
+            predicate = x[[field$column]][i],
+            value = x[[field$object_column]][i]
+          )
+        })
+      )
+    })
   )
-)
+}
 
-column_roles <- classify_betwixt_columns(
-  farmhouse_extended,
-  subject_columns = c(
-    "input_subject",
-    "subject",
-    "photo_detail",
-    "door"
-  ),
-  positions = c(
-    photo_detail = "upstream",
-    photo_detail_label = "upstream",
-    photo_detail_predicate = "upstream",
-    door = "downstream",
-    door_label = "downstream",
-    door_material = "downstream"
+
+# Examine a representation ------------------------------------------------
+
+inspect_representation <- function(x, subject_positions, fields) {
+  roles <- classify_betwixt_columns(
+    x,
+    subject_positions,
+    fields
   )
+
+  list(
+    data = x,
+    column_roles = roles,
+    relationships = project_links(x, roles)
+  )
+}
+
+
+# Experiment 1: Photographic and architectural decomposition ---------------
+#
+# A photograph depicts a farmhouse.
+# A detail of the photograph depicts a component of the farmhouse.
+
+farmhouse_extended <- tibble::tibble(
+  row_id = 1L,
+  input_subject = "urn:delini:photo:P7101565",
+  input_label = "Farmhouse photograph",
+  input_predicate = "depicts",
+  subject = "fuds:Q7328",
+  label = "Dēliņi farmhouse",
+  instance_of = "farmhouse",
+  instance_of_range = "farmhouse | barn | residential building",
+  context_collection = "Dēliņi",
+  input_detail_predicate = "has_detail",
+  photo_detail = "urn:delini:detail:door",
+  photo_detail_label = "Photographic door detail",
+  photo_detail_predicate = "depicts",
+  door_predicate = "has_part",
+  door = "urn:delini:house:door",
+  door_label = "Farmhouse door",
+  door_material = NA_character_,
+  door_material_range = "wood | metal | <unknown> | <other>"
 )
 
-print(column_roles)
-
-
-
-subject_map <- c(
-  input_subject = "input_subject",
-  input_label = "input_subject",
-  input_predicate = "input_subject",
-  input_detail_predicate = "input_subject",
-
-  subject = "subject",
-  label = "subject",
-  instance_of = "subject",
-  door_predicate = "subject",
-
-  photo_detail = "photo_detail",
-  photo_detail_label = "photo_detail",
-  photo_detail_predicate = "photo_detail",
-
-  door = "door",
-  door_label = "door",
-  door_material = "door"
+farmhouse_positions <- c(
+  input_subject = "upstream",
+  photo_detail = "upstream",
+  subject = "focal",
+  door = "downstream"
 )
 
-# Metadata inherits the subject association of the field it describes.
-
-base_column <- ifelse(
-  is.na(column_roles$describes),
-  column_roles$column,
-  column_roles$describes
+farmhouse_fields <- tibble::tribble(
+  ~column,                  ~subject_column, ~predicate,    ~object_column,
+  "input_label",            "input_subject", "label",       NA_character_,
+  "input_predicate",        "input_subject", NA_character_, "subject",
+  "input_detail_predicate", "input_subject", NA_character_, "photo_detail",
+  "label",                  "subject",       "label",       NA_character_,
+  "instance_of",            "subject",       "instance_of", NA_character_,
+  "door_predicate",         "subject",       NA_character_, "door",
+  "photo_detail_label",     "photo_detail",  "label",       NA_character_,
+  "photo_detail_predicate", "photo_detail",  NA_character_, "door",
+  "door_label",             "door",          "label",       NA_character_,
+  "door_material",          "door",          "material",    NA_character_
 )
 
-column_roles$subject_column <- unname(
-  subject_map[base_column]
+farmhouse_review <- inspect_representation(
+  farmhouse_extended,
+  farmhouse_positions,
+  farmhouse_fields
 )
 
 
-object_map <- c(
-  input_predicate = "subject",
-  input_detail_predicate = "photo_detail",
-  photo_detail_predicate = "door",
-  door_predicate = "door"
+# Experiment 2: Musical and temporal decomposition -------------------------
+#
+# A sound recording documents a performance of a folk song.
+# A temporal segment documents a performance of its first verse.
+
+song_extended <- tibble::tibble(
+  row_id = 1L,
+  recording = "urn:tilipi:recording",
+  recording_predicate = "records_performance_of",
+  segment_predicate = "has_segment",
+  segment = "urn:tilipi:segment:1",
+  segment_relation = "records_performance_of",
+  subject = "urn:tilipi:song",
+  label = "Tilipi, talipa",
+  verse_predicate = "has_part",
+  verse = "urn:tilipi:verse:1",
+  verse_label = "First verse"
 )
 
-column_roles$object_column <- unname(
-  object_map[column_roles$column]
+song_positions <- c(
+  recording = "upstream",
+  segment = "upstream",
+  subject = "focal",
+  verse = "downstream"
 )
 
-column_roles$role[
-  !is.na(column_roles$object_column)
-] <- "link_predicate"
-
-print(column_roles)
-
-predicate_map <- c(
-  input_label = "label",
-  label = "label",
-  instance_of = "instance_of",
-  photo_detail_label = "label",
-  door_label = "label",
-  door_material = "material"
+song_fields <- tibble::tribble(
+  ~column,               ~subject_column, ~predicate,    ~object_column,
+  "recording_predicate", "recording",      NA_character_, "subject",
+  "segment_predicate",   "recording",      NA_character_, "segment",
+  "segment_relation",    "segment",        NA_character_, "verse",
+  "label",               "subject",        "label",       NA_character_,
+  "verse_predicate",     "subject",        NA_character_, "verse",
+  "verse_label",         "verse",          "label",       NA_character_
 )
 
-column_roles$predicate <- unname(
-  predicate_map[column_roles$column]
+song_review <- inspect_representation(
+  song_extended,
+  song_positions,
+  song_fields
 )
 
-# In this experiment, we are reviewing the photograph's label too.
 
-column_roles$role[
-  column_roles$column == "input_label"
-] <- "assertion"
-
-link_columns <- column_roles[
-  column_roles$role == "link_predicate",
-]
-
-projected_links <- dplyr::bind_rows(
-  lapply(seq_len(nrow(farmhouse_extended)), function(i) {
-    dplyr::bind_rows(
-      lapply(seq_len(nrow(link_columns)), function(j) {
-        field <- link_columns[j, ]
-
-        tibble::tibble(
-          row_id = farmhouse_extended$row_id[i],
-          subject = farmhouse_extended[[field$subject_column]][i],
-          predicate = farmhouse_extended[[field$column]][i],
-          value = farmhouse_extended[[field$object_column]][i]
-        )
-      })
-    )
-  })
-)
-
-print(projected_links)
+# Experiment 3: Statistical slicing ---------------------------------------
+#
+# A dataset contains a slice.
+# The slice fixes certain dimensions and groups individual observations.
+# Each observation also identifies its dataset.
+#
+# Source: W3C RDF Data Cube Vocabulary, Appendix C.
 
 cube_extended <- tibble::tibble(
   row_id = seq_len(nrow(w3c_life_expectancy)),
@@ -284,6 +258,38 @@ cube_extended <- tibble::tibble(
   observation_dataset_predicate = "qb:dataSet"
 )
 
+cube_positions <- c(
+  dataset = "upstream",
+  subject = "focal",
+  observation = "downstream"
+)
+
+cube_fields <- tibble::tribble(
+  ~column,                         ~subject_column, ~predicate,           ~object_column,
+  "dataset_predicate",             "dataset",       NA_character_,        "subject",
+  "sex",                           "subject",       "sdmx-dimension:sex", NA_character_,
+  "period",                        "subject",       "eg:refPeriod",       NA_character_,
+  "slice_predicate",               "subject",       NA_character_,        "observation",
+  "area",                          "observation",   "eg:refArea",         NA_character_,
+  "life_expectancy",               "observation",   "eg:lifeExpectancy",  NA_character_,
+  "observation_dataset_predicate", "observation",   NA_character_,        "dataset"
+)
+
+cube_review <- inspect_representation(
+  cube_extended,
+  cube_positions,
+  cube_fields
+)
+
+
+# Experiment 4: Cross-institutional heritage federation -------------------
+#
+# An archival floor plan documents a farmhouse.
+# A library resource describes the farmhouse.
+# A museum preserves a former component of its roof.
+#
+# The book and roof fragment are hypothetical fixture entities.
+
 heritage_extended <- tibble::tibble(
   row_id = 1L,
   floorplan = "urn:delini:archive:floorplan",
@@ -296,3 +302,139 @@ heritage_extended <- tibble::tibble(
   roof_fragment = "urn:delini:museum:roof-fragment",
   roof_fragment_label = "Original roof fragment"
 )
+
+heritage_positions <- c(
+  floorplan = "upstream",
+  book = "upstream",
+  subject = "focal",
+  roof_fragment = "downstream"
+)
+
+heritage_fields <- tibble::tribble(
+  ~column,               ~subject_column, ~predicate,    ~object_column,
+  "floorplan_predicate", "floorplan",      NA_character_, "subject",
+  "book_predicate",      "book",           NA_character_, "subject",
+  "label",               "subject",        "label",       NA_character_,
+  "roof_predicate",      "subject",        NA_character_, "roof_fragment",
+  "roof_fragment_label", "roof_fragment",  "label",       NA_character_
+)
+
+heritage_review <- inspect_representation(
+  heritage_extended,
+  heritage_positions,
+  heritage_fields
+)
+
+
+# Experiment 5: Multilingual lexical extension ----------------------------
+#
+# A photograph depicts a farmhouse.
+# English and Hungarian lexemes are proposed as candidate designations.
+#
+# The lexemes are independently identifiable subjects.
+# Their associations do not imply exact semantic equivalence.
+
+lexical_extended <- tibble::tibble(
+  row_id = 1L,
+  photograph = "urn:delini:photo:P7101565",
+  photograph_predicate = "depicts",
+  subject = "fuds:Q7328",
+  label = "Dēliņi farmhouse",
+  english_predicate = "has_candidate_designation",
+  english_lexeme = "urn:lexeme:en:farmhouse",
+  english_lemma = "farmhouse",
+  english_language = "en",
+  english_language_range = "en | hu | lv | liv",
+  hungarian_predicate = "has_candidate_designation",
+  hungarian_lexeme = "urn:lexeme:hu:lakohaz",
+  hungarian_lemma = "lakóház",
+  hungarian_language = "hu",
+  hungarian_language_range = "en | hu | lv | liv"
+)
+
+lexical_positions <- c(
+  photograph = "upstream",
+  subject = "focal",
+  english_lexeme = "downstream",
+  hungarian_lexeme = "downstream"
+)
+
+lexical_fields <- tibble::tribble(
+  ~column,                ~subject_column,    ~predicate,    ~object_column,
+  "photograph_predicate", "photograph",        NA_character_, "subject",
+  "label",                "subject",           "label",       NA_character_,
+  "english_predicate",    "subject",           NA_character_, "english_lexeme",
+  "english_lemma",        "english_lexeme",    "lemma",       NA_character_,
+  "english_language",     "english_lexeme",    "language",    NA_character_,
+  "hungarian_predicate",  "subject",           NA_character_, "hungarian_lexeme",
+  "hungarian_lemma",      "hungarian_lexeme",  "lemma",       NA_character_,
+  "hungarian_language",   "hungarian_lexeme",  "language",    NA_character_
+)
+
+lexical_review <- inspect_representation(
+  lexical_extended,
+  lexical_positions,
+  lexical_fields
+)
+
+
+# Comparative examination -------------------------------------------------
+
+experiments <- list(
+  farmhouse = farmhouse_review,
+  song = song_review,
+  cube = cube_review,
+  heritage = heritage_review,
+  lexical = lexical_review
+)
+
+# Examine the original multi-wide representations.
+
+lapply(experiments, function(x) x$data)
+
+# Examine structural column classification.
+
+lapply(experiments, function(x) x$column_roles)
+
+# Examine the reconstructed graph relationships.
+
+lapply(experiments, function(x) x$relationships)
+
+# Compare structural complexity.
+
+experiment_summary <- dplyr::bind_rows(
+  lapply(names(experiments), function(name) {
+    experiment <- experiments[[name]]
+    roles <- experiment$column_roles
+
+    tibble::tibble(
+      experiment = name,
+      rows = nrow(experiment$data),
+      columns = ncol(experiment$data),
+      subjects = sum(roles$role == "subject"),
+      upstream_subjects = sum(
+        roles$role == "subject" &
+          roles$position == "upstream",
+        na.rm = TRUE
+      ),
+      focal_subjects = sum(
+        roles$role == "subject" &
+          roles$position == "focal",
+        na.rm = TRUE
+      ),
+      downstream_subjects = sum(
+        roles$role == "subject" &
+          roles$position == "downstream",
+        na.rm = TRUE
+      ),
+      connecting_fields = sum(
+        roles$role == "link_predicate"
+      ),
+      projected_relationships = nrow(
+        experiment$relationships
+      )
+    )
+  })
+)
+
+print(experiment_summary)

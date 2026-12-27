@@ -89,15 +89,15 @@
 # H3 Granularity: the same mechanism accommodates component, segment, slice,
 #    cross-institutional, lexical and temporal relationships (experiments 1-6).
 # H4 Graph reconstruction: a profile determines the connecting assertions
-#    represented in a table (exact comparison for experiment 1; counts for
-#    the other fixtures are descriptive, not independent graph validation).
+#    represented in a table (initial exact comparison for experiment 1;
+#    experiment 13 extends independent validation to all six fixtures).
 # H5 Representation independence: reordering columns preserves the projected
 #    candidate occurrences, including R value types (experiment 7).
 #
 # H1-H3 are examined through contrasting fixtures, not proved by their
 # successful execution. H4-H5 have explicit, narrower acceptance tests.
 #
-# Planned operational hypotheses (not executed in this notebook)
+# Operational hypotheses (H6 partially tested below; H7-H10 deferred)
 # -------------------------------------------------------------
 # H6 Semantic preservation: independently specify each fixture's expected
 #    subjects, predicate identities, typed/language-tagged values, occurrence
@@ -165,6 +165,20 @@
 #     This is a declared, defeasible rule, not learned link prediction.
 #     Strong form (deferred): learn or estimate predictions using separate
 #     training and evaluation data and independently assess their usefulness.
+#
+# Evidence extensions (experiments 13-15)
+# ---------------------------------------
+# H4: verify the exact row-addressed relationship multiset for all six
+#     fixtures against independently written expectations. Challenge it with
+#     reversed, misassociated, missing, unexpected and duplicate edges.
+# H6: add a qualified term profile and occurrence provenance; test distinct
+#     IRI/literal terms, datatypes, language tags and explicit missing states
+#     through decomposition and reconstruction. Challenge earlier unqualified
+#     statement identity. This is a local term model, not an RDF serializer.
+# H15: challenge the declared numerical heuristic with independently stipulated
+#     positive and negative scenarios, including missing supporting evidence.
+#     Report fixture-specific precision and recall, not population estimates.
+#     Learning a model and independent external validation remain deferred.
 #
 # Execution: source this file from the Betwixt development environment.
 # Existing fixtures and their exploratory checks are retained from commit
@@ -1491,6 +1505,526 @@ print(prediction_provenance, n = Inf, width = Inf)
 message("Withheld links recovered by declared numerical rule; negative control passed.")
 
 
+# Experiment 13: Independent relationship reconstruction -----------------
+# H4: independent expected edge multisets, including source row coordinates.
+# A count of edges cannot establish correctness; neither can set equality
+# alone detect unintended duplicate occurrences within a source row.
+
+message("\nExperiment 13: Independent relationship reconstruction")
+
+expected_links <- list(
+  farmhouse = tibble::tribble(
+    ~row_id, ~subject, ~predicate, ~value,
+    1L, "urn:delini:photo:P7101565", "depicts", "fuds:Q7328",
+    1L, "urn:delini:photo:P7101565", "has_detail", "urn:delini:detail:door",
+    1L, "urn:delini:detail:door", "depicts", "urn:delini:house:door",
+    1L, "fuds:Q7328", "has_part", "urn:delini:house:door"
+  ),
+  song = tibble::tribble(
+    ~row_id, ~subject, ~predicate, ~value,
+    1L, "urn:tilipi:recording", "records_performance_of", "urn:tilipi:song",
+    1L, "urn:tilipi:recording", "has_segment", "urn:tilipi:segment:1",
+    1L, "urn:tilipi:segment:1", "records_performance_of", "urn:tilipi:verse:1",
+    1L, "urn:tilipi:song", "has_part", "urn:tilipi:verse:1"
+  ),
+  cube = tibble::tribble(
+    ~row_id, ~subject, ~predicate, ~value,
+    1L, "eg:dataset-le3", "qb:slice", "eg:slice1",
+    1L, "eg:slice1", "qb:observation", "eg:o11",
+    1L, "eg:o11", "qb:dataSet", "eg:dataset-le3",
+    2L, "eg:dataset-le3", "qb:slice", "eg:slice1",
+    2L, "eg:slice1", "qb:observation", "eg:o12",
+    2L, "eg:o12", "qb:dataSet", "eg:dataset-le3",
+    3L, "eg:dataset-le3", "qb:slice", "eg:slice1",
+    3L, "eg:slice1", "qb:observation", "eg:o13",
+    3L, "eg:o13", "qb:dataSet", "eg:dataset-le3",
+    4L, "eg:dataset-le3", "qb:slice", "eg:slice1",
+    4L, "eg:slice1", "qb:observation", "eg:o14",
+    4L, "eg:o14", "qb:dataSet", "eg:dataset-le3"
+  ),
+  heritage = tibble::tribble(
+    ~row_id, ~subject, ~predicate, ~value,
+    1L, "urn:delini:archive:floorplan", "documents", "fuds:Q7328",
+    1L, "urn:delini:library:book", "describes", "fuds:Q7328",
+    1L, "fuds:Q7328", "formerly_had_part", "urn:delini:museum:roof-fragment"
+  ),
+  lexical = tibble::tribble(
+    ~row_id, ~subject, ~predicate, ~value,
+    1L, "urn:delini:photo:P7101565", "depicts", "fuds:Q7328",
+    1L, "fuds:Q7328", "has_candidate_designation", "urn:lexeme:en:farmhouse",
+    1L, "fuds:Q7328", "has_candidate_designation", "urn:lexeme:hu:lakohaz"
+  ),
+  temporal = tibble::tribble(
+    ~row_id, ~subject, ~predicate, ~value,
+    1L, "urn:heritage:act:2001-01", "followed_in_force_by",
+    "urn:heritage:act:2008-2"
+  )
+)
+
+compare_edge_multisets <- function(actual, expected) {
+  count_edges <- function(x) {
+    stopifnot(all(c("row_id", "subject", "predicate", "value") %in% names(x)))
+    x |>
+      dplyr::count(row_id, subject, predicate, value, name = "multiplicity")
+  }
+
+  dplyr::setequal(count_edges(actual), count_edges(expected))
+}
+
+graph_checks <- dplyr::bind_rows(
+  lapply(names(expected_links), function(id) {
+    actual <- experiments[[id]]$relationships
+    expected <- expected_links[[id]]
+
+    exact_match <- compare_edge_multisets(
+      actual,
+      expected
+    )
+
+    tibble::tibble(
+      experiment = id,
+      expected = nrow(expected),
+      observed = nrow(actual),
+      exact_multiset = exact_match
+    )
+  })
+)
+stopifnot(all(graph_checks$exact_multiset))
+print(graph_checks, n = Inf, width = Inf)
+
+# Negative controls. The first two preserve the original number of edges.
+correct <- experiments$farmhouse$relationships
+reversed_edge <- correct
+reversed_edge$subject[1L] <- correct$value[1L]
+reversed_edge$value[1L] <- correct$subject[1L]
+
+wrong_subject <- correct
+wrong_subject$subject[1L] <- "urn:delini:detail:door"
+
+extra_edge <- tibble::tibble(
+  row_id = 1L, subject = "fuds:Q7328", predicate = "depicts",
+  value = "urn:delini:detail:door"
+)
+
+wrong_row <- experiments$cube$relationships
+wrong_row$row_id[1L] <- 2L
+
+graph_negatives <- list(
+  reversed = reversed_edge,
+  misassociated = wrong_subject,
+  missing = correct[-1L, ],
+  unexpected = dplyr::bind_rows(correct, extra_edge),
+  duplicate = dplyr::bind_rows(correct, correct[1L, ])
+)
+
+graph_negative_results <- vapply(graph_negatives, function(x) {
+  !compare_edge_multisets(x, expected_links$farmhouse)
+}, logical(1))
+graph_negative_results <- c(
+  graph_negative_results,
+  wrong_row = !compare_edge_multisets(wrong_row, expected_links$cube)
+)
+stopifnot(all(graph_negative_results))
+print(graph_negative_results)
+message("All six edge multisets verified; all six negative controls detected.")
+
+
+# Experiment 14: Qualified semantic terms and documentary provenance --------
+# H6: the original scalar value alone is not always sufficient for term
+# identity. A new synthetic fixture deliberately includes equal-looking
+# references, literals, language-tagged terms and missing-value states.
+# Source and agent identities qualify occurrences, not the abstract claim.
+# This local profile does not assert missing/unknown slots as RDF triples,
+# and uses only explicitly supported term types (not general RDF validation).
+
+message("\nExperiment 14: Qualified semantic terms and documentary provenance")
+
+typed_candidate <- tibble::tibble(
+  row_id = 1:2,
+  subject = "urn:example:item",
+  target = "urn:example:target",
+  ref_predicate = "urn:example:reference",
+  literal_reference = "urn:example:target",
+  number_integer = 1L,
+  number_text = "1",
+  label_en = "hotel",
+  label_hu = "hotel",
+  missing_label = NA_character_,
+  unknown_label = NA_character_,
+  inapplicable_label = NA_character_,
+  literal_marker = "<unknown>"
+)
+
+typed_positions <- c(subject = "focal", target = "downstream")
+typed_fields <- tibble::tribble(
+  ~column, ~subject_column, ~predicate, ~object_column,
+  "ref_predicate", "subject", NA_character_, "target",
+  "literal_reference", "subject", "urn:example:reference", NA_character_,
+  "number_integer", "subject", "urn:example:number", NA_character_,
+  "number_text", "subject", "urn:example:number", NA_character_,
+  "label_en", "subject", "urn:example:label", NA_character_,
+  "label_hu", "subject", "urn:example:label", NA_character_,
+  "missing_label", "subject", "urn:example:label", NA_character_,
+  "unknown_label", "subject", "urn:example:label", NA_character_,
+  "inapplicable_label", "subject", "urn:example:label", NA_character_,
+  "literal_marker", "subject", "urn:example:label", NA_character_
+)
+
+typed_roles <- classify_betwixt_columns(
+  typed_candidate, typed_positions, typed_fields
+)
+
+xsd_string <- "http://www.w3.org/2001/XMLSchema#string"
+xsd_integer <- "http://www.w3.org/2001/XMLSchema#integer"
+rdf_lang_string <- "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString"
+
+# Representation information: qualifiers explicitly associated with fields.
+# NA in a scalar cell is not by itself a description of its epistemic status.
+term_profile <- tibble::tribble(
+  ~assertion_column, ~kind, ~datatype, ~language, ~value_state,
+  "ref_predicate", "iri", NA_character_, NA_character_, "present",
+  "literal_reference", "literal", xsd_string, NA_character_, "present",
+  "number_integer", "literal", xsd_integer, NA_character_, "present",
+  "number_text", "literal", xsd_string, NA_character_, "present",
+  "label_en", "literal", rdf_lang_string, "en", "present",
+  "label_hu", "literal", rdf_lang_string, "hu", "present",
+  "missing_label", "literal", xsd_string, NA_character_, "missing",
+  "unknown_label", "literal", xsd_string, NA_character_, "unknown",
+  "inapplicable_label", "literal", xsd_string, NA_character_, "inapplicable",
+  "literal_marker", "literal", xsd_string, NA_character_, "present"
+)
+
+# Explicit experimental provenance, not inferred authorship. Each row is
+# attributed to a different source, agent and extraction activity here.
+typed_sources <- tibble::tribble(
+  ~row_id, ~source, ~agent, ~activity,
+  1L, "urn:source:A", "urn:agent:A", "urn:activity:A",
+  2L, "urn:source:B", "urn:agent:B", "urn:activity:B"
+)
+
+qualified_projection <- function(x, profile, terms, sources) {
+  stopifnot(
+    !anyDuplicated(terms$assertion_column),
+    !anyDuplicated(sources$row_id),
+    setequal(
+      terms$assertion_column,
+      profile$column[profile$role %in% c("assertion", "link_predicate")]
+    ),
+    setequal(sources$row_id, x$row_id)
+  )
+  projected <- project_assertions(x, profile) |>
+    dplyr::left_join(terms, by = "assertion_column") |>
+    dplyr::left_join(sources, by = "row_id")
+
+  lexical <- vapply(projected$value, function(v) {
+    stopifnot(length(v) == 1L)
+    if (is.na(v)) NA_character_ else as.character(v)
+  }, character(1))
+
+  role <- profile$role[match(projected$assertion_column, profile$column)]
+  stopifnot(
+    all(projected$kind == ifelse(role == "link_predicate", "iri", "literal")),
+    all(projected$value_state %in% c("present", "missing", "unknown", "inapplicable")),
+    all(is.na(lexical) == (projected$value_state != "present")),
+    all(is.na(projected$datatype[projected$kind == "iri"])),
+    all(!is.na(projected$datatype[projected$kind == "literal"])),
+    all(!is.na(projected$language) ==
+          (!is.na(projected$datatype) & projected$datatype == rdf_lang_string)),
+    !anyNA(projected$source), !anyNA(projected$agent), !anyNA(projected$activity)
+  )
+
+  projected$lexical <- lexical
+  dplyr::select(
+    projected, row_id, assertion_column, subject, predicate, kind,
+    lexical, datatype, language, value_state, source, agent, activity
+  )
+}
+
+qualified <- qualified_projection(
+  typed_candidate, typed_roles, term_profile, typed_sources
+)
+
+# Independently written expected qualified terms, not obtained from the
+# projection. The lexical forms and explicit states are semantically distinct.
+expected_terms <- tibble::tribble(
+  ~assertion_column, ~predicate, ~kind, ~lexical, ~datatype, ~language, ~value_state,
+  "ref_predicate", "urn:example:reference", "iri", "urn:example:target",
+  NA_character_, NA_character_, "present",
+  "literal_reference", "urn:example:reference", "literal", "urn:example:target",
+  xsd_string, NA_character_, "present",
+  "number_integer", "urn:example:number", "literal", "1",
+  xsd_integer, NA_character_, "present",
+  "number_text", "urn:example:number", "literal", "1",
+  xsd_string, NA_character_, "present",
+  "label_en", "urn:example:label", "literal", "hotel",
+  rdf_lang_string, "en", "present",
+  "label_hu", "urn:example:label", "literal", "hotel",
+  rdf_lang_string, "hu", "present",
+  "missing_label", "urn:example:label", "literal", NA_character_,
+  xsd_string, NA_character_, "missing",
+  "unknown_label", "urn:example:label", "literal", NA_character_,
+  xsd_string, NA_character_, "unknown",
+  "inapplicable_label", "urn:example:label", "literal", NA_character_,
+  xsd_string, NA_character_, "inapplicable",
+  "literal_marker", "urn:example:label", "literal", "<unknown>",
+  xsd_string, NA_character_, "present"
+)
+
+expected_qualified <- dplyr::bind_rows(
+  dplyr::mutate(
+    expected_terms, row_id = 1L, subject = "urn:example:item",
+    source = "urn:source:A", agent = "urn:agent:A", activity = "urn:activity:A"
+  ),
+  dplyr::mutate(
+    expected_terms, row_id = 2L, subject = "urn:example:item",
+    source = "urn:source:B", agent = "urn:agent:B", activity = "urn:activity:B"
+  )
+) |>
+  dplyr::select(dplyr::all_of(names(qualified)))
+
+same_qualified <- function(x, y) {
+  identical(normalise_order(x), normalise_order(y))
+}
+stopifnot(same_qualified(qualified, expected_qualified))
+
+# H13's scalar relation still preserves the wide fixture; however its
+# statement identity does not distinguish language tags or missing states.
+typed_parts <- decompose_candidate(typed_candidate, typed_roles)
+stopifnot(
+  identical(recompose_candidate(typed_parts), typed_candidate),
+  nrow(typed_parts$statements) == 7L
+)
+
+# Refine statement identity to include the qualified term, and preserve
+# provenance in its own occurrence relation. The key is local, not global.
+term_key <- c(
+  "subject", "predicate", "kind", "lexical", "datatype", "language", "value_state"
+)
+term_dictionary <- qualified |>
+  dplyr::select(dplyr::all_of(term_key)) |>
+  dplyr::distinct() |>
+  dplyr::mutate(semantic_statement_id = dplyr::row_number())
+
+qualified_occurrences <- qualified |>
+  dplyr::left_join(term_dictionary, by = term_key, na_matches = "na") |>
+  dplyr::select(row_id, assertion_column, semantic_statement_id)
+
+occurrence_provenance <- qualified |>
+  dplyr::select(row_id, assertion_column, source, agent, activity)
+
+# Independently reconstruct the qualified semantic occurrences from relations.
+qualified_recovered <- qualified_occurrences |>
+  dplyr::left_join(term_dictionary, by = "semantic_statement_id") |>
+  dplyr::left_join(occurrence_provenance, by = c("row_id", "assertion_column")) |>
+  dplyr::select(dplyr::all_of(names(qualified)))
+
+stopifnot(
+  nrow(term_dictionary) == 10L,
+  nrow(qualified_occurrences) == 20L,
+  nrow(occurrence_provenance) == 20L,
+  !anyNA(qualified_occurrences$semantic_statement_id),
+  !anyDuplicated(occurrence_provenance[c("row_id", "assertion_column")]),
+  same_qualified(qualified_recovered, expected_qualified)
+)
+
+# The source values, their semantic interpretation and the attributed
+# occurrences also survive a separate reconstruction of the wide table.
+qualified_reprojected <- qualified_projection(
+  recompose_candidate(typed_parts), typed_parts$profile,
+  term_profile, typed_sources
+)
+stopifnot(same_qualified(qualified_reprojected, expected_qualified))
+
+# Negative controls: equal-looking values must not erase distinctions.
+wrong_language <- qualified_recovered
+wrong_language$language[wrong_language$assertion_column == "label_hu"] <- "en"
+
+wrong_state <- qualified_recovered
+wrong_state$value_state[
+  wrong_state$assertion_column == "unknown_label"
+] <- "missing"
+
+wrong_datatype <- qualified_recovered
+wrong_datatype$datatype[
+  wrong_datatype$assertion_column == "number_integer"
+] <- xsd_string
+
+wrong_kind <- qualified_recovered
+wrong_kind$kind[wrong_kind$assertion_column == "ref_predicate"] <- "literal"
+
+wrong_provenance <- qualified_recovered
+wrong_provenance$source[wrong_provenance$row_id == 2L] <- "urn:source:A"
+
+qualified_controls <- vapply(
+  list(
+    language = wrong_language, state = wrong_state,
+    datatype = wrong_datatype, kind = wrong_kind, provenance = wrong_provenance
+  ),
+  function(x) !same_qualified(x, expected_qualified),
+  logical(1)
+)
+stopifnot(all(qualified_controls))
+
+print(tibble::tibble(
+  unqualified_candidate_statements = nrow(typed_parts$statements),
+  qualified_candidate_statements = nrow(term_dictionary),
+  documented_occurrences = nrow(qualified_occurrences)
+))
+print(term_dictionary, n = Inf, width = Inf)
+print(occurrence_provenance, n = Inf, width = Inf)
+print(qualified_controls)
+message("Qualified semantic terms and occurrence provenance recovered; controls detected.")
+
+
+# Experiment 15: Limits of the numerical link heuristic --------------------
+# H15: introduce subject-matter counterexamples with explicitly stipulated
+# reference labels. Absence of a proposal is not evidence that the proposition
+# is false. These six designed cases are a stress test, not a random sample,
+# learned model, independent empirical validation or estimate of real accuracy.
+
+message("\nExperiment 15: Limits of the numerical link heuristic")
+
+# Positive scenarios: the house door and the verse are stipulated parts.
+# Negative scenarios: a visitor and an unrelated tree appear in details
+# of the farmhouse photograph but are not components of the farmhouse.
+# The same carrier pattern exists; it does not entail a part relationship.
+
+detail_variant <- function(object, label) {
+  result <- farmhouse_review
+  result$data$door <- object
+  result$data$door_label <- label
+  result$data$door_predicate <- NA_character_
+  result
+}
+
+visitor_result <- detail_variant("urn:example:visitor", "Visitor")
+tree_result <- detail_variant("urn:example:tree", "Unrelated tree")
+
+# Gold labels are fixed by these hypothetical scenarios, never inferred
+# from the scoring rule. Missing support distinguishes information available
+# to the algorithm from the stipulated truth of the target proposition.
+prediction_cases <- list(
+  door_supported = list(
+    result = farmhouse_review, mapping = farmhouse_mapping,
+    subject = "fuds:Q7328", object = "urn:delini:house:door",
+    truth = TRUE, omit_support = FALSE
+  ),
+  verse_supported = list(
+    result = song_review, mapping = song_mapping,
+    subject = "urn:tilipi:song", object = "urn:tilipi:verse:1",
+    truth = TRUE, omit_support = FALSE
+  ),
+  visitor_supported = list(
+    result = visitor_result, mapping = farmhouse_mapping,
+    subject = "fuds:Q7328", object = "urn:example:visitor",
+    truth = FALSE, omit_support = FALSE
+  ),
+  tree_supported = list(
+    result = tree_result, mapping = farmhouse_mapping,
+    subject = "fuds:Q7328", object = "urn:example:tree",
+    truth = FALSE, omit_support = FALSE
+  ),
+  door_incomplete = list(
+    result = farmhouse_review, mapping = farmhouse_mapping,
+    subject = "fuds:Q7328", object = "urn:delini:house:door",
+    truth = TRUE, omit_support = TRUE
+  ),
+  visitor_incomplete = list(
+    result = visitor_result, mapping = farmhouse_mapping,
+    subject = "fuds:Q7328", object = "urn:example:visitor",
+    truth = FALSE, omit_support = TRUE
+  )
+)
+
+case_predictions <- lapply(names(prediction_cases), function(id) {
+  scenario <- prediction_cases[[id]]
+  # Remove any target predicate values from the fixture before invoking
+  # the operation, so the gold relation cannot contribute to its scores.
+  input <- scenario$result
+  for (column in input$column_roles$column[
+    input$column_roles$role == "link_predicate"
+  ]) {
+    values <- input$data[[column]]
+    values[!is.na(values) & values == scenario$mapping$target] <- NA_character_
+    input$data[[column]] <- values
+  }
+  # The numerical function reads data and profile; do not retain stale edges.
+  input$relationships <- NULL
+
+  prediction <- numerical_candidates(
+    input, id, scenario$mapping, omit_support = scenario$omit_support
+  )
+
+  matching <- prediction$candidates[
+    prediction$candidates$subject == scenario$subject &
+      prediction$candidates$predicate == scenario$mapping$target &
+      prediction$candidates$value == scenario$object, ]
+  # Every case has one predeclared target pair. Unexpected additional edges
+  # would invalidate this deliberately small evaluation envelope.
+  stopifnot(nrow(matching) == nrow(prediction$candidates), nrow(matching) <= 1L)
+
+  list(
+    evaluation = tibble::tibble(
+      case = id, subject = scenario$subject, object = scenario$object,
+      stipulated_truth = scenario$truth,
+      proposed = nrow(matching) == 1L,
+      support_score = if (nrow(matching)) matching$score else 0
+    ),
+    provenance = prediction$provenance
+  )
+})
+
+heuristic_evaluation <- dplyr::bind_rows(lapply(case_predictions, function(x) {
+  x$evaluation
+})) |>
+  dplyr::mutate(
+    result = dplyr::case_when(
+      stipulated_truth & proposed ~ "TP",
+      !stipulated_truth & proposed ~ "FP",
+      stipulated_truth & !proposed ~ "FN",
+      TRUE ~ "TN"
+    )
+  )
+
+tp <- sum(heuristic_evaluation$result == "TP")
+fp <- sum(heuristic_evaluation$result == "FP")
+fn <- sum(heuristic_evaluation$result == "FN")
+tn <- sum(heuristic_evaluation$result == "TN")
+
+heuristic_metrics <- tibble::tibble(
+  tp = tp, fp = fp, fn = fn, tn = tn,
+  precision = tp / (tp + fp),
+  recall = tp / (tp + fn)
+)
+
+# The counterexamples are expected results, not failed software tests.
+stopifnot(
+  tp == 2L, fp == 2L, fn == 1L, tn == 1L,
+  identical(heuristic_metrics$precision, 0.5),
+  isTRUE(all.equal(heuristic_metrics$recall, 2 / 3))
+)
+
+heuristic_provenance <- dplyr::bind_rows(lapply(case_predictions, function(x) {
+  x$provenance
+}))
+# A false positive is just as traceable as a true positive. Provenance is
+# necessary for scrutiny but cannot confer truth on the proposed relation.
+stopifnot(
+  sum(heuristic_provenance$source_fixture == "visitor_supported") == 3L,
+  sum(heuristic_provenance$source_fixture == "door_supported") == 3L
+)
+
+print(heuristic_evaluation, n = Inf, width = Inf)
+print(heuristic_metrics)
+message("Traceable support for a false-positive candidate:")
+print(
+  dplyr::filter(heuristic_provenance, source_fixture == "visitor_supported"),
+  n = Inf, width = Inf
+)
+message("Counterexamples challenge the heuristic's semantic adequacy, not its arithmetic.")
+message("Strong H15 remains deferred: independent data and competent evaluation are needed.")
+
+
 # Summarise the experiments -----------------------------------------------
 
 summarise_experiment <- function(result, name) {
@@ -1546,5 +2080,6 @@ message("========================================\n")
 print(experiment_summary, n = Inf, width = Inf)
 
 message("\nAll representation experiments completed.")
+
 
 

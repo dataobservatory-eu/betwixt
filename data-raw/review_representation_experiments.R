@@ -646,3 +646,107 @@ print(experiment_summary, n = Inf, width = Inf)
 message("\nAll representation experiments completed.")
 
 print(experiment_summary)
+
+# Experiment 7: Representation independence -------------------------------
+
+project_assertions <- function(x, column_roles) {
+  fields <- column_roles[
+    column_roles$role %in% c(
+      "assertion",
+      "link_predicate"
+    ),
+  ]
+
+  dplyr::bind_rows(
+    lapply(seq_len(nrow(x)), function(i) {
+      dplyr::bind_rows(
+        lapply(seq_len(nrow(fields)), function(j) {
+          field <- fields[j, ]
+
+          is_link <- field$role == "link_predicate"
+
+          predicate <- if (is_link) {
+            x[[field$column]][i]
+          } else {
+            field$predicate
+          }
+
+          value <- if (is_link) {
+            x[[field$object_column]][i]
+          } else {
+            x[[field$column]][i]
+          }
+
+          tibble::tibble(
+            row_id = x$row_id[i],
+            assertion_column = field$column,
+            subject = x[[field$subject_column]][i],
+            predicate = predicate,
+            value = list(value)
+          )
+        })
+      )
+    })
+  )
+}
+
+
+# Compare the original and reordered representations.
+
+original <- project_assertions(
+  farmhouse_extended,
+  farmhouse_review$column_roles
+)
+
+reordered <- farmhouse_extended[
+  rev(names(farmhouse_extended))
+]
+
+reordered_roles <- classify_betwixt_columns(
+  reordered,
+  farmhouse_positions,
+  farmhouse_fields
+)
+
+reconstructed <- project_assertions(
+  reordered,
+  reordered_roles
+)
+
+normalise_order <- function(x) {
+  dplyr::arrange(x, row_id, assertion_column)
+}
+
+stopifnot(
+  identical(
+    normalise_order(original),
+    normalise_order(reconstructed)
+  )
+)
+
+print(original, n = Inf, width = Inf)
+
+message("Representation independence verified.")
+
+# H5: Structural representation independence
+#
+# Theoretical foundations:
+# - Betwixt: relational projections as semantic coordinate systems.
+# - Review Algebra: independently identifiable assertion occurrences.
+# - Semantic Knowledge Production: separation of structural
+#   commitments from descriptive knowledge.
+#
+# Experiment:
+# Reorder the columns of a multi-wide representation and reconstruct
+# its candidate assertion occurrences using the same structural profile.
+#
+# Acceptance criterion:
+# The reconstructed subjects, predicates, typed values and occurrence
+# coordinates remain identical after normalising presentation order.
+#
+# Result:
+# Verified for the farmhouse fixture.
+#
+# Limitation:
+# This does not yet establish persistent assertion identity,
+# reversible projection or lossless information-package exchange.

@@ -12,6 +12,26 @@ classify_betwixt_columns <- function(
 ) {
   columns <- names(x)
 
+  # Validate the experimental structural description.
+
+  stopifnot(
+    "row_id" %in% columns,
+    !anyDuplicated(fields$column),
+    all(names(subject_positions) %in% columns),
+    all(fields$column %in% columns),
+    all(fields$subject_column %in% names(subject_positions)),
+    all(
+      na.omit(fields$object_column) %in%
+        names(subject_positions)
+    ),
+    all(xor(
+      is.na(fields$predicate),
+      is.na(fields$object_column)
+    ))
+  )
+
+  # Initial column roles.
+
   role <- rep("assertion", length(columns))
 
   role[grepl("^input_", columns)] <- "input"
@@ -61,15 +81,21 @@ classify_betwixt_columns <- function(
     NA_character_
   )
 
+  # Metadata must describe an existing column.
+
+  stopifnot(
+    all(na.omit(describes) %in% columns)
+  )
+
   # Associate each field with its subject.
 
   subject_column <- fields$subject_column[
     match(base, fields$column)
   ]
 
-  is_subject <- columns %in% names(subject_positions)
+  is_subject <- base %in% names(subject_positions)
 
-  subject_column[is_subject] <- columns[is_subject]
+  subject_column[is_subject] <- base[is_subject]
 
   # Structural position follows subject association.
 
@@ -83,7 +109,7 @@ classify_betwixt_columns <- function(
 
   predicate <- fields$predicate[field_index]
 
-  data.frame(
+  result <- data.frame(
     column = columns,
     role = role,
     position = position,
@@ -93,6 +119,18 @@ classify_betwixt_columns <- function(
     predicate = predicate,
     stringsAsFactors = FALSE
   )
+
+  # All assertion-bearing fields require subject association.
+
+  stopifnot(
+    !anyNA(
+      result$subject_column[
+        result$role %in% c("assertion", "link_predicate")
+      ]
+    )
+  )
+
+  return(result)
 }
 
 
@@ -103,7 +141,16 @@ project_links <- function(x, column_roles) {
     column_roles$role == "link_predicate",
   ]
 
-  dplyr::bind_rows(
+  if (!nrow(links)) {
+    return(tibble::tibble(
+      row_id = integer(),
+      subject = character(),
+      predicate = character(),
+      value = character()
+    ))
+  }
+
+  result <- dplyr::bind_rows(
     lapply(seq_len(nrow(x)), function(i) {
       dplyr::bind_rows(
         lapply(seq_len(nrow(links)), function(j) {
@@ -111,31 +158,71 @@ project_links <- function(x, column_roles) {
 
           tibble::tibble(
             row_id = x$row_id[i],
-            subject = x[[field$subject_column]][i],
-            predicate = x[[field$column]][i],
-            value = x[[field$object_column]][i]
+            subject = as.character(
+              x[[field$subject_column]][i]
+            ),
+            predicate = as.character(
+              x[[field$column]][i]
+            ),
+            value = as.character(
+              x[[field$object_column]][i]
+            )
           )
         })
       )
     })
   )
+
+  return(result)
 }
 
 
-# Examine a representation ------------------------------------------------
+# Execute and inspect one experiment --------------------------------------
 
-inspect_representation <- function(x, subject_positions, fields) {
+run_experiment <- function(
+    name,
+    x,
+    subject_positions,
+    fields,
+    expected_relationships
+) {
+  message("\n========================================")
+  message("Experiment: ", name)
+  message("========================================")
+
+  message("\nCandidate representation:")
+  print(x, n = Inf, width = Inf)
+
   roles <- classify_betwixt_columns(
     x,
     subject_positions,
     fields
   )
 
-  list(
+  message("\nColumn classification:")
+  print(roles, row.names = FALSE)
+
+  relationships <- project_links(x, roles)
+
+  message("\nProjected relationships:")
+  print(relationships, n = Inf, width = Inf)
+
+  stopifnot(
+    nrow(relationships) == expected_relationships
+  )
+
+  message(
+    "\nVerification passed: ",
+    expected_relationships,
+    " projected relationships."
+  )
+
+  return(list(
+    name = name,
     data = x,
     column_roles = roles,
-    relationships = project_links(x, roles)
-  )
+    relationships = relationships
+  ))
 }
 
 
@@ -186,10 +273,12 @@ farmhouse_fields <- tibble::tribble(
   "door_material",          "door",          "material",    NA_character_
 )
 
-farmhouse_review <- inspect_representation(
-  farmhouse_extended,
-  farmhouse_positions,
-  farmhouse_fields
+farmhouse_review <- run_experiment(
+  name = "Photographic and architectural decomposition",
+  x = farmhouse_extended,
+  subject_positions = farmhouse_positions,
+  fields = farmhouse_fields,
+  expected_relationships = 4L
 )
 
 
@@ -229,10 +318,12 @@ song_fields <- tibble::tribble(
   "verse_label",         "verse",          "label",       NA_character_
 )
 
-song_review <- inspect_representation(
-  song_extended,
-  song_positions,
-  song_fields
+song_review <- run_experiment(
+  name = "Musical and temporal decomposition",
+  x = song_extended,
+  subject_positions = song_positions,
+  fields = song_fields,
+  expected_relationships = 4L
 )
 
 
@@ -243,6 +334,8 @@ song_review <- inspect_representation(
 # Each observation also identifies its dataset.
 #
 # Source: W3C RDF Data Cube Vocabulary, Appendix C.
+#
+# https://www.w3.org/TR/vocab-data-cube/
 
 cube_extended <- tibble::tibble(
   row_id = seq_len(nrow(w3c_life_expectancy)),
@@ -275,10 +368,12 @@ cube_fields <- tibble::tribble(
   "observation_dataset_predicate", "observation",   NA_character_,        "dataset"
 )
 
-cube_review <- inspect_representation(
-  cube_extended,
-  cube_positions,
-  cube_fields
+cube_review <- run_experiment(
+  name = "Statistical slicing",
+  x = cube_extended,
+  subject_positions = cube_positions,
+  fields = cube_fields,
+  expected_relationships = 3L * nrow(cube_extended)
 )
 
 
@@ -319,10 +414,12 @@ heritage_fields <- tibble::tribble(
   "roof_fragment_label", "roof_fragment",  "label",       NA_character_
 )
 
-heritage_review <- inspect_representation(
-  heritage_extended,
-  heritage_positions,
-  heritage_fields
+heritage_review <- run_experiment(
+  name = "Cross-institutional heritage federation",
+  x = heritage_extended,
+  subject_positions = heritage_positions,
+  fields = heritage_fields,
+  expected_relationships = 3L
 )
 
 
@@ -371,11 +468,100 @@ lexical_fields <- tibble::tribble(
   "hungarian_language",   "hungarian_lexeme",  "language",    NA_character_
 )
 
-lexical_review <- inspect_representation(
-  lexical_extended,
-  lexical_positions,
-  lexical_fields
+lexical_review <- run_experiment(
+  name = "Multilingual lexical extension",
+  x = lexical_extended,
+  subject_positions = lexical_positions,
+  fields = lexical_fields,
+  expected_relationships = 3L
 )
+
+
+# Experiment 6: Temporal succession ---------------------------------------
+#
+# Two hypothetical heritage acts have successive periods of applicability.
+#
+# Act 2001-01: in force from 2002 through 2009.
+# Act 2008-2:  in force from 2010, with no specified end.
+#
+# Chronological succession does not itself establish legal repeal,
+# amendment or supersession.
+
+temporal_extended <- tibble::tibble(
+  row_id = 1L,
+  subject = "urn:heritage:act:2001-01",
+  label = "2001-01 Act on Heritage",
+  instance_of = "legislative act",
+  in_force_from = 2002L,
+  in_force_until = 2009L,
+  legal_status = "no longer in force",
+  succession_predicate = "followed_in_force_by",
+  successor = "urn:heritage:act:2008-2",
+  successor_label = "2008-2 Act on Heritage",
+  successor_type = "legislative act",
+  successor_in_force_from = 2010L,
+  successor_in_force_until = NA_integer_,
+  successor_legal_status = "in force",
+  succession_predicate_range = paste(
+    "followed_in_force_by",
+    "superseded_by",
+    "amended_by",
+    "<unknown>",
+    "<other>",
+    sep = " | "
+  )
+)
+
+temporal_positions <- c(
+  subject = "focal",
+  successor = "downstream"
+)
+
+temporal_fields <- tibble::tribble(
+  ~column,                    ~subject_column, ~predicate,       ~object_column,
+  "label",                    "subject",       "label",          NA_character_,
+  "instance_of",              "subject",       "instance_of",    NA_character_,
+  "in_force_from",            "subject",       "in_force_from",   NA_character_,
+  "in_force_until",           "subject",       "in_force_until",  NA_character_,
+  "legal_status",             "subject",       "legal_status",    NA_character_,
+  "succession_predicate",     "subject",       NA_character_,    "successor",
+  "successor_label",          "successor",     "label",           NA_character_,
+  "successor_type",           "successor",     "instance_of",     NA_character_,
+  "successor_in_force_from",  "successor",     "in_force_from",   NA_character_,
+  "successor_in_force_until", "successor",     "in_force_until",  NA_character_,
+  "successor_legal_status",   "successor",     "legal_status",    NA_character_
+)
+
+temporal_review <- run_experiment(
+  name = "Temporal succession",
+  x = temporal_extended,
+  subject_positions = temporal_positions,
+  fields = temporal_fields,
+  expected_relationships = 1L
+)
+
+
+# Verify individual experiments -------------------------------------------
+
+expected_farmhouse_links <- tibble::tribble(
+  ~subject,                   ~predicate,  ~value,
+  "urn:delini:photo:P7101565", "depicts",    "fuds:Q7328",
+  "urn:delini:photo:P7101565", "has_detail", "urn:delini:detail:door",
+  "fuds:Q7328",               "has_part",   "urn:delini:house:door",
+  "urn:delini:detail:door",    "depicts",    "urn:delini:house:door"
+)
+
+stopifnot(
+  dplyr::setequal(
+    dplyr::select(
+      farmhouse_review$relationships,
+      -row_id
+    ),
+    expected_farmhouse_links
+  )
+)
+
+message("\nFarmhouse graph reconstruction verified.")
 
 
 # Comparative examination -------------------------------------------------
@@ -385,56 +571,78 @@ experiments <- list(
   song = song_review,
   cube = cube_review,
   heritage = heritage_review,
-  lexical = lexical_review
+  lexical = lexical_review,
+  temporal = temporal_review
 )
 
-# Examine the original multi-wide representations.
+# Verify that every experiment has the expected return structure.
 
-lapply(experiments, function(x) x$data)
+for (experiment_name in names(experiments)) {
+  result <- experiments[[experiment_name]]
 
-# Examine structural column classification.
+  stopifnot(
+    is.list(result),
+    is.data.frame(result$data),
+    is.data.frame(result$column_roles),
+    is.data.frame(result$relationships)
+  )
+}
 
-lapply(experiments, function(x) x$column_roles)
 
-# Examine the reconstructed graph relationships.
+# Summarise the experiments -----------------------------------------------
 
-lapply(experiments, function(x) x$relationships)
+summarise_experiment <- function(result, name) {
+  stopifnot(is.list(result))
 
-# Compare structural complexity.
+  roles <- result$column_roles
 
-experiment_summary <- dplyr::bind_rows(
-  lapply(names(experiments), function(name) {
-    experiment <- experiments[[name]]
-    roles <- experiment$column_roles
+  tibble::tibble(
+    experiment = name,
+    rows = nrow(result$data),
+    columns = ncol(result$data),
+    subjects = sum(roles$role == "subject"),
+    upstream_subjects = sum(
+      roles$role == "subject" &
+        roles$position == "upstream",
+      na.rm = TRUE
+    ),
+    focal_subjects = sum(
+      roles$role == "subject" &
+        roles$position == "focal",
+      na.rm = TRUE
+    ),
+    downstream_subjects = sum(
+      roles$role == "subject" &
+        roles$position == "downstream",
+      na.rm = TRUE
+    ),
+    connecting_fields = sum(
+      roles$role == "link_predicate"
+    ),
+    projected_relationships = nrow(result$relationships)
+  )
+}
 
-    tibble::tibble(
-      experiment = name,
-      rows = nrow(experiment$data),
-      columns = ncol(experiment$data),
-      subjects = sum(roles$role == "subject"),
-      upstream_subjects = sum(
-        roles$role == "subject" &
-          roles$position == "upstream",
-        na.rm = TRUE
-      ),
-      focal_subjects = sum(
-        roles$role == "subject" &
-          roles$position == "focal",
-        na.rm = TRUE
-      ),
-      downstream_subjects = sum(
-        roles$role == "subject" &
-          roles$position == "downstream",
-        na.rm = TRUE
-      ),
-      connecting_fields = sum(
-        roles$role == "link_predicate"
-      ),
-      projected_relationships = nrow(
-        experiment$relationships
-      )
-    )
-  })
+summary_rows <- vector(
+  mode = "list",
+  length = length(experiments)
 )
+
+for (i in seq_along(experiments)) {
+  summary_rows[[i]] <- summarise_experiment(
+    result = experiments[[i]],
+    name = names(experiments)[i]
+  )
+}
+
+experiment_summary <- dplyr::bind_rows(summary_rows)
+
+message("\n========================================")
+message("Comparative experiment summary")
+message("========================================\n")
+
+print(experiment_summary, n = Inf, width = Inf)
+
+message("\nAll representation experiments completed.")
 
 print(experiment_summary)
